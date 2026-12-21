@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The 2026 guide to AI search readiness — CrawlPass</title>
+  <meta name="description" content="What AI answer engines check before they cite a site: crawler access, edge blocks, llms.txt, schema, readable HTML, and a 30-day fix checklist.">
+  <link rel="canonical" href="https://crawlpass.vercel.app/guide/">
+  <meta name="theme-color" content="#f3efe5">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CrawlPass">
+  <meta property="og:title" content="The 2026 guide to AI search readiness">
+  <meta property="og:description" content="What AI answer engines check before they cite a site, and the order to fix it in.">
+  <meta property="og:url" content="https://crawlpass.vercel.app/guide/">
+  <meta property="og:image" content="https://crawlpass.vercel.app/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The 2026 guide to AI search readiness">
+  <meta name="twitter:description" content="Crawler access, edge blocks, llms.txt, schema, readable HTML, and a 30-day checklist.">
+  <meta name="twitter:image" content="https://crawlpass.vercel.app/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://crawlpass.vercel.app/#organization",
+        "name": "CrawlPass",
+        "url": "https://crawlpass.vercel.app/"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://crawlpass.vercel.app/#website",
+        "name": "CrawlPass",
+        "url": "https://crawlpass.vercel.app/",
+        "publisher": { "@id": "https://crawlpass.vercel.app/#organization" }
+      },
+      {
+        "@type": "Article",
+        "headline": "The 2026 guide to AI search readiness",
+        "description": "What AI answer engines check before they cite a site: crawler access, edge blocks, llms.txt, schema, readable HTML, and a 30-day fix checklist.",
+        "datePublished": "2026-12-21",
+        "dateModified": "2026-12-21",
+        "inLanguage": "en",
+        "author": { "@id": "https://crawlpass.vercel.app/#organization" },
+        "publisher": { "@id": "https://crawlpass.vercel.app/#organization" },
+        "mainEntityOfPage": "https://crawlpass.vercel.app/guide/",
+        "image": "https://crawlpass.vercel.app/og.png"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="CrawlPass home">Crawl<em>Pass</em></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/#what" class="nav-hide">What we check</a>
+      <a href="/#pricing" class="nav-hide">Pricing</a>
+      <a href="/">Run a free scan</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="guide-head grid">
+      <div class="c1-9">
+        <p class="label">Guide · Updated December 21, 2026 · 9 min read</p>
+        <h1>The 2026 guide to <em>AI search readiness.</em></h1>
+        <p class="guide-lead">AI answer engines decide what to cite before they ever reach your page. Here is what they check, what you control, and the order to fix it in.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:32px">
+      <div class="grid">
+        <aside class="c1-3" aria-label="Contents">
+          <nav class="guide-aside">
+            <p class="label">Contents</p>
+            <ol>
+              <li><a href="#crawler-access">01 · Crawler access</a></li>
+              <li><a href="#edge-blocks">02 · Edge blocks</a></li>
+              <li><a href="#llms-txt">03 · llms.txt in practice</a></li>
+              <li><a href="#structured-data">04 · Structured data</a></li>
+              <li><a href="#readable-html">05 · Readable HTML</a></li>
+              <li><a href="#discovery">06 · Discovery</a></li>
+              <li><a href="#checklist">07 · The 30-day checklist</a></li>
+            </ol>
+          </nav>
+        </aside>
+
+        <article class="c4-12 prose">
+          <p><strong>Search is splitting into two doors.</strong> One is the familiar list of blue links. The other is an answer written by ChatGPT, Claude, Perplexity, Copilot, or Google's AI Overviews. The second door has its own bouncers: crawlers with their own user-agent names, CDN rules that block them silently, and parsers that never run your JavaScript.</p>
+          <p>Most sites pass the first door and fail the second by accident. In December 2026 measurements of the top 100,000 sites, only 15.3% served an <code>llms.txt</code>, about 22.8% of sites with a readable <code>robots.txt</code> blocked at least one AI crawler by name, and 9.9% of sites open to Googlebot blocked at least one AI search crawler. Meanwhile, entry prices for AI visibility dashboards run from $29 to $295 per month.</p>
+          <p>You do not need a dashboard to fix the technical half. You need to know what the crawlers see. Run the <a href="/">free crawlpass scan</a> as you read, then work through the sections below.</p>
+
+          <h2 id="crawler-access">01 — Crawler access: know which bot does what</h2>
+          <p>The most expensive mistake in this area is a single line in <code>robots.txt</code>. Many site owners block <code>GPTBot</code> to keep their content out of model training, then assume they are also out of ChatGPT's answers. They are not the same crawler.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Crawler</th><th>Operator</th><th>What it does</th><th>If you block it</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>OAI-SearchBot</code></td><td>OpenAI</td><td>Builds the index for ChatGPT search answers</td><td>OpenAI says your site will not be shown in ChatGPT search answers</td></tr>
+                <tr><td><code>ChatGPT-User</code></td><td>OpenAI</td><td>Fetches a page when a user asks ChatGPT to open it</td><td>ChatGPT cannot read the page on request</td></tr>
+                <tr><td><code>Claude-SearchBot</code></td><td>Anthropic</td><td>Claude's web search</td><td>Claude search cannot index the page</td></tr>
+                <tr><td><code>PerplexityBot</code></td><td>Perplexity</td><td>Perplexity's search index</td><td>Perplexity cannot cite the page</td></tr>
+                <tr><td><code>Googlebot</code></td><td>Google</td><td>Google Search, which feeds AI Overviews</td><td>You leave Google Search entirely</td></tr>
+                <tr><td><code>Bingbot</code></td><td>Microsoft</td><td>Bing index, used by Copilot</td><td>Copilot loses the page</td></tr>
+                <tr><td><code>GPTBot</code></td><td>OpenAI</td><td>Model training data</td><td>You opt out of training. Search is unaffected.</td></tr>
+                <tr><td><code>ClaudeBot</code></td><td>Anthropic</td><td>Model training data</td><td>You opt out of training. Search is unaffected.</td></tr>
+                <tr><td><code>Google-Extended</code></td><td>Google</td><td>Control token for Gemini training</td><td>Training opt-out. Google Search is unaffected.</td></tr>
+                <tr><td><code>CCBot</code></td><td>Common Crawl</td><td>Open dataset used by many models</td><td>Your pages leave the Common Crawl dataset</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The useful pattern is a split policy: allow the six search crawlers, then decide separately about training crawlers. Blocking training is legitimate. Blocking search by accident is a self-inflicted visibility wound.</p>
+          <pre><code># Let AI search crawlers in
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+# Training crawlers: your choice. Disallow to opt out.
+User-agent: GPTBot
+Disallow: /</code></pre>
+          <p>Two technical details decide the outcome when rules conflict. First, a group that names a crawler overrides the <code>User-agent: *</code> group completely. Second, the longest matching path wins; on a tie, <code>Allow</code> wins. That means <code>Disallow: /</code> inside a <code>GPTBot</code> group has no effect on <code>OAI-SearchBot</code>, and <code>Allow: /docs</code> beats <code>Disallow: /</code> for your docs pages.</p>
+
+          <h2 id="edge-blocks">02 — robots.txt says yes. Your CDN says no.</h2>
+          <p>A correct robots.txt is necessary, not sufficient. Bot management sits in front of your origin: Cloudflare's "Block AI bots" toggle, Bot Fight Mode, a WAF rule, or a rate limiter. Those return HTTP 403, 429, or an interstitial page that says "Just a moment…" — and they never consult robots.txt.</p>
+          <p>AI crawlers do not execute JavaScript and do not solve challenges. If your edge returns a challenge page, the crawler sees an empty shell. From your analytics, your traffic looks normal.</p>
+          <p>How to catch it: request your homepage with the crawler's own user-agent string and compare the response with a normal fetch. CrawlPass does this for <code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, and <code>PerplexityBot</code> on every scan. If a crawler gets a different status or a fraction of your normal words, the check fails and names the reason.</p>
+          <p>The fix is a narrow allowlist in your CDN or WAF for verified AI search bots. Keep the rule as specific as you can, so you do not open the door to scrapers you did not mean to allow. Verify with a raw <code>curl</code> after you save the rule, because dashboards cache and edge rules take a minute to propagate.</p>
+
+          <h2 id="llms-txt">03 — llms.txt: a map, not a magic key</h2>
+          <p><code>llms.txt</code> is a plain-markdown file at the root of your domain. It gives AI crawlers and agents a short, clean summary of who you are and where your important pages live. The community format uses a simple shape: an H1 with your name, a blockquote with one sentence, then <code>##</code> sections of markdown links.</p>
+          <pre><code># Acme Notes
+
+&gt; Calm meeting notes for small consulting teams.
+
+## Key pages
+
+- [Pricing](https://acmenotes.com/pricing): Plans and limits
+- [Docs](https://acmenotes.com/docs): Setup and API
+- [FAQ](https://acmenotes.com/faq): Common questions
+
+## Optional
+
+- [Blog](https://acmenotes.com/blog): Product updates</code></pre>
+          <p>Be honest about its status. <code>llms.txt</code> is an emerging convention, not an official web standard ratified by any standards body, and the large engines do not document how or whether they use it. In our December 2026 review of published research, adoption among reachable top-100,000 sites was about 15%, and only about 41% of files on top-10,000 sites passed a basic format check.</p>
+          <blockquote>Publish a clean llms.txt because it is cheap and useful. Do not expect it to rescue a site that blocks the crawlers.</blockquote>
+          <p>Common format errors: returning your HTML 404 page with status 200 at <code>/llms.txt</code> (a soft 404), serving it as <code>text/html</code>, skipping the H1, or listing pages that redirect or no longer exist. CrawlPass gives it 20 of the 100 points, not more, because the harder blockers matter more.</p>
+
+          <h2 id="structured-data">04 — Structured data that names your entity</h2>
+          <p>Answer engines quote passages, but they choose which source is worth quoting by first deciding what a page is and who publishes it. JSON-LD is how you answer that without guesswork.</p>
+          <ul>
+            <li><strong>Organization</strong> (or <strong>LocalBusiness</strong>): name, URL, logo, and <code>sameAs</code> links to your public profiles. This connects your site to one entity.</li>
+            <li><strong>WebSite</strong>: name, URL, publisher. It tells engines that your pages belong to one site.</li>
+            <li><strong>Content types</strong>: <code>FAQPage</code> for real question-and-answer sections, <code>Article</code> with <code>author</code> and <code>datePublished</code> for editorial, <code>Product</code> with <code>offers</code> for products, <code>HowTo</code> for procedures.</li>
+          </ul>
+          <p>Three rules keep you safe. Only mark up content that is actually visible on the page. Validate that the JSON parses — a trailing comma breaks the whole block. Prefer one <code>@graph</code> that links nodes by <code>@id</code> over scattered fragments. Marking up an FAQ that a visitor cannot see is a policy violation, not an optimization.</p>
+
+          <h2 id="readable-html">05 — Readable HTML: the JavaScript trap</h2>
+          <p>Most AI crawlers fetch HTML and parse it without running JavaScript. If your homepage is a client-side app that renders everything after hydration, the crawler gets a title and <code>&lt;div id="root"&gt;&lt;/div&gt;</code>. Google may render JavaScript eventually; AI crawlers usually do not.</p>
+          <p>View source on your homepage and search for a paragraph from your hero section. If it is not there, move the core text to server-side rendering or static HTML. The same rule applies to navigation: use real <code>&lt;a href="…"&gt;</code> links instead of click handlers, so crawlers can follow them.</p>
+          <p>Once the text is server-rendered, tidy the basics: a title of 15–65 characters, a meta description of 50–160, a canonical link, a <code>lang</code> attribute, exactly one H1, and the four core Open Graph tags. None of these is new. All of them still separate a page that an engine understands from one it skips.</p>
+
+          <h2 id="discovery">06 — Discovery: sitemaps and links</h2>
+          <p>Publish an XML sitemap with your canonical URLs and declare it in <code>robots.txt</code> as <code>Sitemap: https://yourdomain.com/sitemap.xml</code>. Large sites should use a sitemap index. The sitemap is also the cheapest place for a tool like ours to discover your key pages and build a useful <code>llms.txt</code>.</p>
+          <p>Then check that your homepage links to at least three internal pages in the raw HTML. Pages that exist only in a JavaScript menu are one hop farther away than most crawlers will go.</p>
+
+          <h2 id="checklist">07 — The 30-day checklist</h2>
+          <ol>
+            <li><strong>Days 1–3 — remove blockers.</strong> Unblock any search crawler in <code>robots.txt</code>. Fix CDN or WAF rules that return 403 or a challenge page to AI search bots. Confirm with a scan that the edge checks pass.</li>
+            <li><strong>Days 4–7 — write the policy.</strong> Commit a split <code>robots.txt</code>: allow search crawlers, decide training crawlers deliberately, declare your sitemap.</li>
+            <li><strong>Days 8–14 — add machine files.</strong> Publish <code>llms.txt</code> with your real pages. Add Organization and WebSite JSON-LD. Mark up the FAQ or product content you already have, visible on the page.</li>
+            <li><strong>Days 15–21 — fix the page basics.</strong> Server-render your core copy. Tighten titles and descriptions. Add canonicals, language, a single H1, and Open Graph tags.</li>
+            <li><strong>Days 22–30 — earn the citation.</strong> Write answer-first paragraphs that open with the answer, add real questions from sales calls as FAQ sections, publish comparison and pricing pages, and keep facts current. Then re-scan and record the change.</li>
+          </ol>
+          <p>Technical readiness is the half you can control completely. Content and authority decide the rest. Fix the first half once, properly, and every later content bet has a chance to show up in AI answers.</p>
+
+          <div style="border-top:2px solid var(--accent);background:var(--accent-wash);padding:clamp(20px,3vw,32px);margin-top:48px">
+            <p class="label" style="margin-bottom:8px">Next step</p>
+            <p style="font-family:var(--font-display);font-size:clamp(1.7rem,3vw,2.3rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px">See where your site stands in 10 seconds.</p>
+            <p style="margin:0 0 18px">The free scan checks all 25 signals in this guide and generates your <code>llms.txt</code>, a split <code>robots.txt</code> policy, and schema. Want it done for you? The Fix Pack is $79.</p>
+            <a class="btn btn-primary" href="/">Run the free scan</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><a class="brand" href="/">Crawl<em>Pass</em></a><p style="margin:8px 0 0">Your pass into AI answers.</p></div>
+    <div class="footer-col"><a href="/#what">What we check</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a><a href="/bot">CrawlPassBot</a><a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a></div>
+    <p style="flex-basis:100%;margin:0">© 2026 CrawlPass. Scores describe technical readiness, not a promise of citations.</p>
+  </footer>
+</body>
+</html>

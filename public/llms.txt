@@ -1,0 +1,25 @@
+# CrawlPass
+
+> Free AI Search Readiness scanner and fixed-price fix packs. In about ten seconds, see whether ChatGPT, Claude, Perplexity, Copilot, and Google AI can crawl, read, and cite any website — then get the files to fix it.
+
+CrawlPass is a deterministic scanner (no LLM guessing) that checks 25 signals across five areas: AI crawler access in robots.txt plus a live edge test with real crawler user agents, llms.txt validity, JSON-LD structured data, page readability without JavaScript, and discovery paths such as sitemaps. The free scan needs no signup. Paid done-for-you options are a $79 Fix Pack, a $199 Pro Audit, and a $299 Agency 5-Pack. Contact: laks.agents@gmail.com.
+
+## Key pages
+
+- [Home](https://crawlpass.vercel.app/): Run the free AI Search Readiness scan
+- [What we check](https://crawlpass.vercel.app/#what): The five scored areas and 25 checks explained
+- [Pricing](https://crawlpass.vercel.app/#pricing): Free scan, Fix Pack $79, Pro Audit $199, Agency 5-Pack $299
+- [FAQ](https://crawlpass.vercel.app/#faq): llms.txt, GPTBot vs OAI-SearchBot, guarantees, privacy
+
+## Guides
+
+- [The 2026 guide to AI search readiness](https://crawlpass.vercel.app/guide/): Crawlers, robots.txt policy, llms.txt, schema, and a practical checklist
+- [Crawler access](https://crawlpass.vercel.app/guide/#crawler-access): Search crawlers vs training crawlers, engine by engine
+- [llms.txt in practice](https://crawlpass.vercel.app/guide/#llms-txt): What the file is, what good looks like, and what it cannot do
+- [Structured data that names your entity](https://crawlpass.vercel.app/guide/#structured-data): Organization, WebSite, and content schema
+- [A 30-day fix checklist](https://crawlpass.vercel.app/guide/#checklist): Order of operations from blockers to polish
+
+## Optional
+
+- [Scanner info for site owners](https://crawlpass.vercel.app/bot): What CrawlPassBot fetches, how often, and how to block it
+- [Source code](https://github.com/Luck-shun30/crawlpass): MIT-licensed scanner and site

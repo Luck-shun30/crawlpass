@@ -1,0 +1,15 @@
+{
+  "name": "crawlpass",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free AI Search Readiness scanner + done-for-you fix packs.",
+  "scripts": {
+    "test": "node --test",
+    "dev": "node scripts/dev-server.js",
+    "prospect": "node scripts/prospect.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

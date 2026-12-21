@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CrawlPass — Can AI search engines cite your site? Free scan</title>
+  <meta name="description" content="Free 10-second scan: see whether ChatGPT, Claude, Perplexity, and Google AI can crawl, read, and cite your site — and get the files to fix it.">
+  <link rel="canonical" href="https://crawlpass.vercel.app/">
+  <meta name="theme-color" content="#f3efe5">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CrawlPass">
+  <meta property="og:title" content="CrawlPass — Can AI search engines cite your site?">
+  <meta property="og:description" content="Free 10-second scan of your crawler access, llms.txt, schema, page readability, and discovery. Plus ready-to-paste files.">
+  <meta property="og:url" content="https://crawlpass.vercel.app/">
+  <meta property="og:image" content="https://crawlpass.vercel.app/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CrawlPass — Can AI search engines cite your site?">
+  <meta name="twitter:description" content="Free 10-second AI Search Readiness scan, with the exact fixes and files.">
+  <meta name="twitter:image" content="https://crawlpass.vercel.app/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://crawlpass.vercel.app/#organization",
+        "name": "CrawlPass",
+        "url": "https://crawlpass.vercel.app/",
+        "email": "laks.agents@gmail.com",
+        "sameAs": ["https://github.com/Luck-shun30/crawlpass"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://crawlpass.vercel.app/#website",
+        "name": "CrawlPass",
+        "url": "https://crawlpass.vercel.app/",
+        "publisher": { "@id": "https://crawlpass.vercel.app/#organization" },
+        "inLanguage": "en"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "CrawlPass AI Search Readiness Scanner",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "url": "https://crawlpass.vercel.app/",
+        "description": "Free scanner that checks whether AI search crawlers can access, read, and cite a website, with llms.txt, robots.txt policy, and JSON-LD generators.",
+        "offers": [
+          { "@type": "Offer", "name": "Free scan", "price": "0", "priceCurrency": "USD" },
+          { "@type": "Offer", "name": "Fix Pack", "price": "79", "priceCurrency": "USD" },
+          { "@type": "Offer", "name": "Pro Audit", "price": "199", "priceCurrency": "USD" },
+          { "@type": "Offer", "name": "Agency 5-Pack", "price": "299", "priceCurrency": "USD" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is llms.txt and does it work?",
+            "acceptedAnswer": { "@type": "Answer", "text": "llms.txt is a plain-markdown file at /llms.txt that gives AI engines a short map of a site: name, summary, and links to key pages. It is an emerging convention, not an official standard. CrawlPass scores it because it is cheap to add, and treats crawler access, server-rendered text, and structured data as the core." }
+          },
+          {
+            "@type": "Question",
+            "name": "If I block GPTBot, does my site disappear from ChatGPT?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Not necessarily. GPTBot collects training data. ChatGPT Search uses OAI-SearchBot and user browsing uses ChatGPT-User. OpenAI says sites that block OAI-SearchBot will not be shown in ChatGPT search answers. CrawlPass separates search crawlers from training crawlers so you can block training and stay eligible for answers." }
+          },
+          {
+            "@type": "Question",
+            "name": "Do you guarantee that ChatGPT or Claude will cite my site?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Citations depend on content quality, authority, competition, and each engine's choices. CrawlPass finds and fixes technical blockers and shows what changed." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body id="top">
+  <a class="sr-only" href="#urlInput">Skip to the scanner</a>
+
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="CrawlPass home">Crawl<em>Pass</em></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/guide/" class="nav-hide">Guide</a>
+      <a href="#what" class="nav-hide">What we check</a>
+      <a href="#pricing" class="nav-hide">Pricing</a>
+      <a href="#faq" class="nav-hide">FAQ</a>
+      <a href="https://github.com/Luck-shun30/crawlpass" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero grid" aria-labelledby="hero-title">
+      <div class="c1-8">
+        <p class="eyebrow">Free AI search readiness scan · No signup</p>
+        <h1 id="hero-title">Can AI answer<br>engines actually<br><em>cite your site?</em></h1>
+        <p class="hero-lead">Paste your address. In about ten seconds, see whether ChatGPT, Claude, Perplexity, Copilot, and Google AI can reach, read, and understand your pages — and exactly what to fix.</p>
+
+        <form class="scan-form" id="scanForm" novalidate>
+          <label class="sr-only" for="urlInput">Your website address</label>
+          <div class="scan-field">
+            <span class="prefix" aria-hidden="true">https://</span>
+            <input id="urlInput" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="yourdomain.com" required>
+          </div>
+          <button class="btn btn-primary" id="scanBtn" type="submit">Run the scan</button>
+        </form>
+
+        <div class="scan-status" id="scanStatus" role="status" aria-live="polite">
+          <span class="bar" aria-hidden="true"></span>
+          <span id="scanStatusText">Fetching your homepage…</span>
+        </div>
+
+        <p class="scan-meta">Reads robots.txt, llms.txt, JSON-LD, your sitemap, and the raw HTML. Then fetches your homepage as real AI crawler user agents to catch CDN blocks. Nothing stored except anonymous scan counters.</p>
+        <div class="chips">
+          <span>Try:</span>
+          <button class="chip" type="button" data-try="stripe.com">stripe.com</button>
+          <button class="chip" type="button" data-try="anthropic.com">anthropic.com</button>
+          <button class="chip" type="button" data-try="openai.com">openai.com</button>
+          <button class="chip" type="button" data-try="vercel.com">vercel.com</button>
+        </div>
+
+        <div class="scan-error" id="scanError" role="alert">
+          <strong id="errTitle">Scan failed</strong>
+          <p id="errMsg"></p>
+          <div class="err-actions" id="errActions"></div>
+        </div>
+      </div>
+
+      <aside class="c9-12 hero-aside" aria-label="What the scan checks">
+        <p class="label">Five areas · 25 checks</p>
+        <ol>
+          <li><span class="n">01</span><span>Crawler access in robots.txt, plus a live edge test</span></li>
+          <li><span class="n">02</span><span>llms.txt published, valid, and useful</span></li>
+          <li><span class="n">03</span><span>JSON-LD schema for your entity and content</span></li>
+          <li><span class="n">04</span><span>Page metadata and text readable without JavaScript</span></li>
+          <li><span class="n">05</span><span>Sitemap, internal links, HTTPS</span></li>
+        </ol>
+        <p class="aside-note">Scores are deterministic. Same site in, same score out. No LLM guessing.</p>
+      </aside>
+
+      <div class="hero-break" aria-hidden="true"></div>
+    </section>
+
+    <section class="grid" id="report" hidden aria-live="polite" aria-label="Scan report"></section>
+
+    <section class="section" id="what" aria-labelledby="what-title">
+      <div class="grid">
+        <div class="c1-8 section-head">
+          <p class="label">What we check</p>
+          <h2 class="section-title" id="what-title">Reachable bots. <em>Readable pages.</em></h2>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="c1-12">
+          <div class="what-row">
+            <span class="what-num">01</span>
+            <div class="what-body"><h3>AI crawler access, including the edge</h3></div>
+            <p class="what-detail">Six crawlers that fetch pages for AI answers — <code>OAI-SearchBot</code>, <code>ChatGPT-User</code>, <code>Claude-SearchBot</code>, <code>PerplexityBot</code>, <code>Googlebot</code>, <code>Bingbot</code> — checked rule by rule in robots.txt. Then we fetch your homepage as three real crawler user agents, because Cloudflare and WAF rules often block bots that robots.txt allows. Training crawlers are reported separately and never penalized.</p>
+          </div>
+          <div class="what-row">
+            <span class="what-num">02</span>
+            <div class="what-body"><h3>llms.txt: present, valid, useful</h3></div>
+            <p class="what-detail">Is there a markdown file at <code>/llms.txt</code>? Does it start with an H1, carry a one-line summary, group links under sections, and link your key pages? A homepage that answers <code>/llms.txt</code> with HTML counts as a soft 404.</p>
+          </div>
+          <div class="what-row">
+            <span class="what-num">03</span>
+            <div class="what-body"><h3>Structured data that names you</h3></div>
+            <p class="what-detail">JSON-LD blocks are parsed for real. We look for <code>Organization</code> or <code>LocalBusiness</code>, <code>WebSite</code>, and content types such as <code>FAQPage</code>, <code>Article</code>, and <code>Product</code> that help engines quote the right passage.</p>
+          </div>
+          <div class="what-row">
+            <span class="what-num">04</span>
+            <div class="what-body"><h3>Pages a non-JS crawler can read</h3></div>
+            <p class="what-detail">Title length, meta description, canonical, language, one clear H1, Open Graph tags, and the number of real words in the server-rendered HTML. If your content only appears after JavaScript runs, most AI crawlers never see it.</p>
+          </div>
+          <div class="what-row">
+            <span class="what-num">05</span>
+            <div class="what-body"><h3>Discovery paths</h3></div>
+            <p class="what-detail">A working XML sitemap declared in robots.txt or at <code>/sitemap.xml</code> (sitemap indexes are followed), crawlable internal links in raw HTML, and HTTPS.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing" aria-labelledby="pricing-title">
+      <div class="grid">
+        <div class="c1-8 section-head">
+          <p class="label">Pricing</p>
+          <h2 class="section-title" id="pricing-title">Free scan. <em>Fixed-price fixes.</em></h2>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="c1-12">
+          <div class="price-row">
+            <div class="price-name">Free scan</div>
+            <p class="price-desc">Every check above, the 0–100 score, prioritized fixes, crawler maps, and generated files. No account, no email gate.</p>
+            <div class="price-amt">$0</div>
+            <div class="price-cta"><a class="btn btn-small" href="#top">Run a scan</a></div>
+          </div>
+          <div class="price-row featured">
+            <div class="price-name">Fix Pack</div>
+            <p class="price-desc">Done for you in 2 business days: reviewed audit document, final <span class="mono">llms.txt</span>, split <span class="mono">robots.txt</span> policy, JSON-LD blocks, metadata fixes, a 30-day action list, and one re-scan after you deploy.</p>
+            <div class="price-amt">$79 once</div>
+            <div class="price-cta"><button class="btn btn-small" type="button" data-open-lead="fix-pack">Request</button></div>
+          </div>
+          <div class="price-row">
+            <div class="price-name">Pro Audit</div>
+            <p class="price-desc">Fix Pack plus 10 key pages reviewed, 20 real buyer questions tested across ChatGPT, Perplexity, Claude, Gemini, and Copilot, a competitor citation comparison, and a 45-minute walkthrough.</p>
+            <div class="price-amt">$199 once</div>
+            <div class="price-cta"><button class="btn btn-small" type="button" data-open-lead="pro-audit">Request</button></div>
+          </div>
+          <div class="price-row">
+            <div class="price-name">Agency 5-Pack</div>
+            <p class="price-desc">Five Fix Packs for client sites, with white-labeled summaries an agency can hand to clients. About $60 per site.</p>
+            <div class="price-amt">$299 once</div>
+            <div class="price-cta"><button class="btn btn-small" type="button" data-open-lead="agency-pack">Request</button></div>
+          </div>
+          <p class="small muted" style="margin-top:20px">Requests are reviewed by a person before any invoice. Nothing is charged on this site. Monitor ($19/mo, weekly re-scans and alerts) is planned; choose it in the request form to join the notify list.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="grid">
+        <div class="c1-8 section-head">
+          <p class="label">Questions</p>
+          <h2 class="section-title" id="faq-title">Straight <em>answers.</em></h2>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="c1-9">
+          <details>
+            <summary>What is llms.txt — and does it actually work?</summary>
+            <p class="faq-a">llms.txt is a plain-markdown file at <span class="mono">/llms.txt</span> that gives AI engines a short map of your site: name, one-line summary, and links to key pages. It is an emerging convention, not an official standard, and engines handle it differently. We score it because it is cheap to add and helps both AI crawlers and agents. Crawler access, server-rendered text, and structured data carry most of the score.</p>
+          </details>
+          <details>
+            <summary>If I block GPTBot, does my site disappear from ChatGPT?</summary>
+            <p class="faq-a">Not necessarily. GPTBot collects training data. ChatGPT Search uses OAI-SearchBot, and user browsing uses ChatGPT-User. OpenAI says sites that block OAI-SearchBot will not be shown in ChatGPT search answers. CrawlPass separates search crawlers from training crawlers so you can block training and stay eligible for answers. The generated robots.txt policy makes the split explicit.</p>
+          </details>
+          <details>
+            <summary>How is this different from SEO?</summary>
+            <p class="faq-a">It overlaps. AI answer engines still need crawlable pages, clear titles, and HTML text. The new part is per-engine bot policy, CDN and WAF blocks aimed at AI bots, machine-readable files like llms.txt, and entity schema that tells engines who you are. Traditional SEO tools do not test any of those.</p>
+          </details>
+          <details>
+            <summary>Do you guarantee that ChatGPT or Claude will cite me?</summary>
+            <p class="faq-a">No, and no honest tool can. Citations depend on content quality, authority, competition, and each engine's choices. What we guarantee is that the technical blockers we find are fixed, with evidence, and that you see the score change after you deploy.</p>
+          </details>
+          <details>
+            <summary>What happens to my data?</summary>
+            <p class="faq-a">Scans are stateless. We store an anonymous counter (host, score, duration) to measure usage. If you request a Fix Pack, we store your email, site, plan, and note so we can reply. Share links you create yourself contain your public scan result. We do not sell data.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <a class="brand" href="/">Crawl<em>Pass</em></a>
+      <p style="margin:8px 0 0">Your pass into AI answers.</p>
+    </div>
+    <div class="footer-col">
+      <a href="/guide/">Guide</a>
+      <a href="#what">What we check</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="/bot">CrawlPassBot</a>
+      <a href="https://github.com/Luck-shun30/crawlpass" rel="noopener">GitHub</a>
+      <a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a>
+    </div>
+    <p style="flex-basis:100%;margin:0">© 2026 CrawlPass. Scores describe technical readiness, not a promise of citations.</p>
+  </footer>
+
+  <dialog class="lead-dialog" id="leadDialog" aria-labelledby="leadTitle">
+    <div class="dialog-inner">
+      <button class="dialog-close" type="button" id="leadClose" aria-label="Close">×</button>
+      <div id="leadMain">
+        <h3 id="leadTitle">Request the Fix Pack</h3>
+        <p class="muted" id="leadIntro" style="margin:0">Tell us where to reply. We answer within one business day with next steps and an invoice link. No payment is taken on this site.</p>
+        <form id="leadForm" novalidate>
+          <div class="field">
+            <label for="leadPlan">Option</label>
+            <select id="leadPlan" name="plan">
+              <option value="fix-pack">Fix Pack — $79 (2 business days)</option>
+              <option value="pro-audit">Pro Audit — $199 (5 business days)</option>
+              <option value="agency-pack">Agency 5-Pack — $299 (5 business days)</option>
+              <option value="monitor">Monitor — $19/mo (notify me when billing opens)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="leadEmail">Work email</label>
+            <input id="leadEmail" name="email" type="email" autocomplete="email" required placeholder="you@company.com">
+          </div>
+          <div class="field">
+            <label for="leadSite">Website</label>
+            <input id="leadSite" name="site" type="text" inputmode="url" autocomplete="url" placeholder="yourdomain.com">
+          </div>
+          <div class="field">
+            <label for="leadNote">What should we fix first? (optional)</label>
+            <textarea id="leadNote" name="note" maxlength="1000" placeholder="E.g. ChatGPT never mentions our pricing page."></textarea>
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label for="leadCompany">Company</label>
+            <input id="leadCompany" name="company" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <p class="form-error" id="leadError" role="alert"></p>
+          <div class="dialog-actions">
+            <button class="btn btn-primary" id="leadSubmit" type="submit">Send request</button>
+            <span class="small muted">Or email <a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a></span>
+          </div>
+          <p class="dialog-fine">We use your details only to reply. No newsletters, no sharing.</p>
+        </form>
+      </div>
+      <div class="form-success" id="leadSuccess" hidden>
+        <h3>Request received.</h3>
+        <p>We will reply to <strong id="leadSuccessEmail" class="mono"></strong> within one business day with the next steps and a payment link.</p>
+        <p class="muted small">Nothing is charged on this site. If it is urgent, email <a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a>.</p>
+        <div class="dialog-actions"><button class="btn" type="button" id="leadDone">Close</button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# CrawlPass — we allow AI search and training crawlers. We test what we recommend.
+User-agent: *
+Allow: /
+Content-Signal: search=yes, ai-train=yes, ai-input=yes
+
+Sitemap: https://crawlpass.vercel.app/sitemap.xml

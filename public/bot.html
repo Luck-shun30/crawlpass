@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CrawlPassBot — what the scanner fetches, and how to block it</title>
+  <meta name="description" content="CrawlPassBot is the user agent of the CrawlPass scanner. Here is exactly what it fetches, how often, and how site owners can opt out.">
+  <link rel="canonical" href="https://crawlpass.vercel.app/bot">
+  <meta name="theme-color" content="#f3efe5">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CrawlPassBot — scanner behavior and opt-out">
+  <meta property="og:description" content="Exactly what the CrawlPass scanner fetches, how often, and how to block it.">
+  <meta property="og:url" content="https://crawlpass.vercel.app/bot">
+  <meta property="og:image" content="https://crawlpass.vercel.app/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[
+    {"@type":"Organization","@id":"https://crawlpass.vercel.app/#organization","name":"CrawlPass","url":"https://crawlpass.vercel.app/"},
+    {"@type":"WebSite","@id":"https://crawlpass.vercel.app/#website","name":"CrawlPass","url":"https://crawlpass.vercel.app/","publisher":{"@id":"https://crawlpass.vercel.app/#organization"}},
+    {"@type":"WebPage","name":"CrawlPassBot — scanner behavior and opt-out","url":"https://crawlpass.vercel.app/bot","isPartOf":{"@id":"https://crawlpass.vercel.app/#website"},"inLanguage":"en"}
+  ]}
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="CrawlPass home">Crawl<em>Pass</em></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/#what" class="nav-hide">What we check</a>
+      <a href="/#pricing" class="nav-hide">Pricing</a>
+      <a href="/">Run a free scan</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="guide-head grid">
+      <div class="c1-8">
+        <p class="label">For site owners and webmasters</p>
+        <h1>CrawlPass<em>Bot</em></h1>
+        <p class="guide-lead">CrawlPassBot is the user agent of our public scanner. This page lists every request a scan makes, so you can decide whether to allow it.</p>
+      </div>
+    </section>
+
+    <section class="grid" style="padding-bottom:24px">
+      <div class="c1-8 prose">
+        <h2 style="margin-top:0">When it runs</h2>
+        <p>CrawlPassBot only sends requests when a person or agent asks for a scan of a public address at <a href="/">crawlpass.vercel.app</a>. We do not crawl the web in the background. One scan makes at most 9 requests to a site, all <code>GET</code>, no cookies, no forms, no JavaScript execution, no login or paywall bypass.</p>
+
+        <h2>What one scan fetches</h2>
+        <ul>
+          <li><code>/robots.txt</code> — to read your crawler policy and find your sitemap.</li>
+          <li>The page you submitted (normally your homepage) — HTML only, read up to 900 KB. Redirects are followed, up to 4 hops, and every hop must resolve to a public IP address.</li>
+          <li><code>/llms.txt</code> and <code>/llms-full.txt</code> — the first 200 KB and 2 KB.</li>
+          <li><code>/sitemap.xml</code>, or the sitemap declared in robots.txt, plus up to 2 child sitemaps if it is a sitemap index.</li>
+          <li>The submitted page up to 3 more times, with the user-agent strings of <code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, and <code>PerplexityBot</code>. This edge test checks whether a CDN, WAF, or bot-protection rule blocks AI search crawlers that your robots.txt allows.</li>
+        </ul>
+        <p>User-agent: <code>CrawlPassBot/1.0 (+https://crawlpass.vercel.app/bot) AI-search readiness scanner</code>.</p>
+
+        <h2>Rate limits and fair use</h2>
+        <p>The API limits each caller to 30 scans per minute. A single scan makes no more than 9 requests, each with a 4–9 second timeout. If a scan fails, we do not retry in a loop.</p>
+
+        <h2>How to block CrawlPassBot</h2>
+        <p>Add these two lines to your robots.txt. Our scanner reads robots.txt first and stops before fetching your homepage if it sees this block.</p>
+        <pre><code>User-agent: CrawlPassBot
+Disallow: /</code></pre>
+        <p>You can also block the user agent string at your CDN. If you block us, the site owner can still ask for a manual Fix Pack by email.</p>
+
+        <h2>What we store</h2>
+        <p>Scan results are returned to the requester and are not saved on our servers, unless the requester chooses <em>Share report</em>, which stores that public report under a random link. We keep an anonymous usage counter (hostname, score, duration). See the <a href="/#faq">FAQ</a> for details.</p>
+
+        <h2>Contact</h2>
+        <p>Questions about the scanner, or a request to verify the user agent: <a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><a class="brand" href="/">Crawl<em>Pass</em></a><p style="margin:8px 0 0">Your pass into AI answers.</p></div>
+    <div class="footer-col"><a href="/#what">What we check</a><a href="/#pricing">Pricing</a><a href="/guide/">Guide</a><a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a></div>
+    <p style="flex-basis:100%;margin:0">© 2026 CrawlPass. Scores describe technical readiness, not a promise of citations.</p>
+  </footer>
+</body>
+</html>

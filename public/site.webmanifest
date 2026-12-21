@@ -1,0 +1,12 @@
+{
+  "name": "CrawlPass",
+  "short_name": "CrawlPass",
+  "description": "Free AI Search Readiness scan.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3efe5",
+  "theme_color": "#f3efe5",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
