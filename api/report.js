@@ -12,6 +12,9 @@ function isLimited(key, limit = 12) {
   if (arr.length >= limit) return true;
   arr.push(now);
   buckets.set(key, arr);
+  if (buckets.size > 5000) {
+    for (const [k, v] of buckets) if (!v.some((t) => now - t < 60000)) buckets.delete(k);
+  }
   return false;
 }
 

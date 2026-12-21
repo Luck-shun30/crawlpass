@@ -23,13 +23,6 @@ function hostOf(u) {
   try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u || ''; }
 }
 
-function scoreTone(score) {
-  if (score >= 85) return 'Excellent';
-  if (score >= 70) return 'Good';
-  if (score >= 50) return 'Needs work';
-  return 'At risk';
-}
-
 function crawlerRows(list) {
   return list.map((c) => {
     const rule = c.rule
@@ -108,7 +101,6 @@ function ctaHTML(report, shared) {
 
 export function renderReport(container, report, { shared = false } = {}) {
   const access = report.access || {};
-  const site = report.site || {};
   const cats = report.categories || [];
   const checks = report.checks || [];
   const passed = checks.filter((c) => c.status === 'pass').length;
