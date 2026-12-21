@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Content-Signal: search=yes, ai-train=yes, ai-input=yes
 
-Sitemap: https://crawlpass.vercel.app/sitemap.xml
+Sitemap: https://crawlpass-eta.vercel.app/sitemap.xml

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CrawlPassBot — what the scanner fetches, and how to block it</title>
   <meta name="description" content="CrawlPassBot is the user agent of the CrawlPass scanner. Here is exactly what it fetches, how often, and how site owners can opt out.">
-  <link rel="canonical" href="https://crawlpass.vercel.app/bot">
+  <link rel="canonical" href="https://crawlpass-eta.vercel.app/bot">
   <meta name="theme-color" content="#f3efe5">
   <meta property="og:type" content="website">
   <meta property="og:title" content="CrawlPassBot — scanner behavior and opt-out">
   <meta property="og:description" content="Exactly what the CrawlPass scanner fetches, how often, and how to block it.">
-  <meta property="og:url" content="https://crawlpass.vercel.app/bot">
-  <meta property="og:image" content="https://crawlpass.vercel.app/og.png">
+  <meta property="og:url" content="https://crawlpass-eta.vercel.app/bot">
+  <meta property="og:image" content="https://crawlpass-eta.vercel.app/og.png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,9 +19,9 @@
   <link rel="stylesheet" href="/styles.css">
   <script type="application/ld+json">
   {"@context":"https://schema.org","@graph":[
-    {"@type":"Organization","@id":"https://crawlpass.vercel.app/#organization","name":"CrawlPass","url":"https://crawlpass.vercel.app/"},
-    {"@type":"WebSite","@id":"https://crawlpass.vercel.app/#website","name":"CrawlPass","url":"https://crawlpass.vercel.app/","publisher":{"@id":"https://crawlpass.vercel.app/#organization"}},
-    {"@type":"WebPage","name":"CrawlPassBot — scanner behavior and opt-out","url":"https://crawlpass.vercel.app/bot","isPartOf":{"@id":"https://crawlpass.vercel.app/#website"},"inLanguage":"en"}
+    {"@type":"Organization","@id":"https://crawlpass-eta.vercel.app/#organization","name":"CrawlPass","url":"https://crawlpass-eta.vercel.app/"},
+    {"@type":"WebSite","@id":"https://crawlpass-eta.vercel.app/#website","name":"CrawlPass","url":"https://crawlpass-eta.vercel.app/","publisher":{"@id":"https://crawlpass-eta.vercel.app/#organization"}},
+    {"@type":"WebPage","name":"CrawlPassBot — scanner behavior and opt-out","url":"https://crawlpass-eta.vercel.app/bot","isPartOf":{"@id":"https://crawlpass-eta.vercel.app/#website"},"inLanguage":"en"}
   ]}
   </script>
 </head>
@@ -47,7 +47,7 @@
     <section class="grid" style="padding-bottom:24px">
       <div class="c1-8 prose">
         <h2 style="margin-top:0">When it runs</h2>
-        <p>CrawlPassBot only sends requests when a person or agent asks for a scan of a public address at <a href="/">crawlpass.vercel.app</a>. We do not crawl the web in the background. One scan makes at most 9 requests to a site, all <code>GET</code>, no cookies, no forms, no JavaScript execution, no login or paywall bypass.</p>
+        <p>CrawlPassBot only sends requests when a person or agent asks for a scan of a public address at <a href="/">crawlpass-eta.vercel.app</a>. We do not crawl the web in the background. One scan makes at most 9 requests to a site, all <code>GET</code>, no cookies, no forms, no JavaScript execution, no login or paywall bypass.</p>
 
         <h2>What one scan fetches</h2>
         <ul>
@@ -57,7 +57,7 @@
           <li><code>/sitemap.xml</code>, or the sitemap declared in robots.txt, plus up to 2 child sitemaps if it is a sitemap index.</li>
           <li>The submitted page up to 3 more times, with the user-agent strings of <code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, and <code>PerplexityBot</code>. This edge test checks whether a CDN, WAF, or bot-protection rule blocks AI search crawlers that your robots.txt allows.</li>
         </ul>
-        <p>User-agent: <code>CrawlPassBot/1.0 (+https://crawlpass.vercel.app/bot) AI-search readiness scanner</code>.</p>
+        <p>User-agent: <code>CrawlPassBot/1.0 (+https://crawlpass-eta.vercel.app/bot) AI-search readiness scanner</code>.</p>
 
         <h2>Rate limits and fair use</h2>
         <p>The API limits each caller to 30 scans per minute. A single scan makes no more than 9 requests, each with a 4–9 second timeout. If a scan fails, we do not retry in a loop.</p>

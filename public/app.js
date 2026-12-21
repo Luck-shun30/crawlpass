@@ -59,7 +59,7 @@ const STATUS_STEPS = [
   'Reading robots.txt and llms.txt…',
   'Testing AI crawler user agents at the edge…',
   'Checking schema, sitemap, and raw HTML…',
-  'Scoring 25 checks…',
+  'Scoring 30 checks…',
 ];
 
 async function runScan(input, { push = true } = {}) {

@@ -6,9 +6,9 @@ crawl, read, and cite their site — with exact evidence, prioritized fixes, and
 ready-to-paste files (`llms.txt`, split `robots.txt` policy, JSON-LD). Revenue comes from
 done-for-you Fix Packs and audits.
 
-Live: https://crawlpass.vercel.app
+Live: https://crawlpass-eta.vercel.app
 
-## What it checks (25 scored checks, 100 points)
+## What it checks (30 checks, 100 points)
 
 | Area | Points | What it looks at |
 | --- | --- | --- |

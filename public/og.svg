@@ -6,6 +6,6 @@
   <text x="64" y="344" font-family="Georgia, 'Times New Roman', serif" font-size="112" fill="#14110D" letter-spacing="-4">engines actually</text>
   <text x="64" y="456" font-family="Georgia, 'Times New Roman', serif" font-size="112" font-style="italic" fill="#C63F24" letter-spacing="-4">cite your site?</text>
   <line x1="64" y1="520" x2="1136" y2="520" stroke="#14110D" stroke-opacity="0.34" stroke-width="1"/>
-  <text x="64" y="572" font-family="'Courier New', monospace" font-size="24" fill="#14110D">crawlpass.vercel.app</text>
+  <text x="64" y="572" font-family="'Courier New', monospace" font-size="24" fill="#14110D">crawlpass-eta.vercel.app</text>
   <text x="1136" y="572" font-family="'Courier New', monospace" font-size="22" fill="#625C51" text-anchor="end">robots.txt · llms.txt · schema · edge test</text>
 </svg>
