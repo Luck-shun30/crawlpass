@@ -41,23 +41,42 @@ export default async function handler(req, res) {
     }
     const body = readBody(req);
     const report = body?.report;
-    if (!report || typeof report !== 'object' || typeof report.url !== 'string' || typeof report.score !== 'number' || !Array.isArray(report.checks)) {
+    if (!report || typeof report !== 'object' || Array.isArray(report)) {
+      return send(res, 400, { error: { code: 'INVALID_REPORT', message: 'Send a scan report from this site.' } });
+    }
+    // Only accept payloads shaped like a real scan report. The renderer also coerces
+    // and escapes every field, so this is the first of two layers.
+    let parsedUrl = null;
+    if (typeof report.url === 'string' && report.url.length <= 500 && /^https?:\/\/[^\s]+$/i.test(report.url)) {
+      try { parsedUrl = new URL(report.url); } catch { parsedUrl = null; }
+    }
+    const scoreOk = typeof report.score === 'number' && Number.isFinite(report.score) && report.score >= 0 && report.score <= 100;
+    const shapeOk =
+      Array.isArray(report.checks) && report.checks.length > 0 && report.checks.length <= 80 &&
+      Array.isArray(report.categories) && report.categories.length > 0 && report.categories.length <= 12 &&
+      Array.isArray(report.priorityFixes) && report.priorityFixes.length <= 30 &&
+      !!report.access && typeof report.access === 'object' && !Array.isArray(report.access) &&
+      !!report.snippets && typeof report.snippets === 'object' && !Array.isArray(report.snippets) &&
+      typeof report.grade === 'string' && report.grade.length <= 2 &&
+      typeof report.gradeLabel === 'string' &&
+      typeof report.gradeLine === 'string' &&
+      typeof report.scannedAt === 'string';
+    if (!parsedUrl || !scoreOk || !shapeOk) {
       return send(res, 400, { error: { code: 'INVALID_REPORT', message: 'Send a scan report from this site.' } });
     }
     const payload = JSON.stringify(report);
     if (payload.length > MAX_PAYLOAD) {
       return send(res, 413, { error: { code: 'TOO_LARGE', message: 'Report is too large to share.' } });
     }
-    let host = '';
-    try { host = new URL(report.url).hostname.slice(0, 200); } catch { /* ignore */ }
+    const host = parsedUrl.hostname.slice(0, 200);
     const id = randomBytes(5).toString('hex');
     try {
       await insertRow('reports', {
         id,
         url: report.url.slice(0, 500),
         host,
-        score: Math.max(0, Math.min(100, Math.round(report.score))),
-        grade: String(report.grade || '').slice(0, 2),
+        score: Math.round(report.score),
+        grade: report.grade.slice(0, 2),
         payload: report,
       });
       return send(res, 200, { id });

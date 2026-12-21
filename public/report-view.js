@@ -4,6 +4,10 @@ const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const STATUS_LABEL = { pass: 'PASS', fail: 'FAIL', warn: 'WARN', skipped: 'N/A' };
+const toNum = (v, fallback = 0) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
 
 function fmtDate(iso) {
   try {
@@ -49,14 +53,14 @@ function checksHTML(report) {
       return `<div class="check">
         <span class="badge badge-${st}">${STATUS_LABEL[st]}</span>
         <div>
-          <p class="check-label">${esc(c.label)}<span class="check-pts">${c.points}/${c.max} pts</span></p>
+          <p class="check-label">${esc(c.label)}<span class="check-pts">${toNum(c.points)}/${toNum(c.max)} pts</span></p>
           <p class="check-detail">${esc(c.detail)}</p>
           ${c.fix ? `<p class="check-fix"><strong>Fix:</strong> ${esc(c.fix)}</p>` : ''}
         </div>
       </div>`;
     }).join('');
     return `<section class="check-group" aria-label="${esc(cat.name)} checks">
-      <h3><span>${String(idx + 1).padStart(2, '0')} — ${esc(cat.name)}</span><span class="cg-score">${cat.score} / ${cat.max}</span></h3>
+      <h3><span>${String(idx + 1).padStart(2, '0')} — ${esc(cat.name)}</span><span class="cg-score">${toNum(cat.score)} / ${toNum(cat.max)}</span></h3>
       ${rows}
     </section>`;
   }).join('');
@@ -115,7 +119,8 @@ export function renderReport(container, report, { shared = false } = {}) {
     return e.reachable ? `${e.name}: reached your page (HTTP ${e.httpStatus || 200})` : `${e.name}: ${e.reason || 'blocked'}`;
   }).join(' · ');
   const circumference = 2 * Math.PI * 88;
-  const offset = circumference * (1 - Math.max(0, Math.min(100, report.score)) / 100);
+  const score = Math.max(0, Math.min(100, Math.round(toNum(report.score))));
+  const offset = circumference * (1 - score / 100);
 
   const html = `
   <div class="report-shell">
@@ -123,7 +128,7 @@ export function renderReport(container, report, { shared = false } = {}) {
       <div class="c1-8">
         <p class="label">Scan report · ${esc(fmtDate(report.scannedAt))}</p>
         <p class="report-url">${esc(hostOf(report.url))}</p>
-        <p class="muted small" style="margin:0">${esc(report.url)} · scanned in ${(Math.max(0, report.elapsedMs || 0) / 1000).toFixed(1)}s · ${passed} of ${counted} scored checks passed</p>
+        <p class="muted small" style="margin:0">${esc(report.url)} · scanned in ${(Math.max(0, toNum(report.elapsedMs)) / 1000).toFixed(1)}s · ${passed} of ${counted} scored checks passed</p>
       </div>
       <div class="c9-12 report-actions">
         ${shared ? `<a class="btn btn-small" href="/">Scan your own site</a>` : `<button class="btn btn-small" type="button" id="shareReport">Share report</button>`}
@@ -133,13 +138,13 @@ export function renderReport(container, report, { shared = false } = {}) {
 
     <div class="score-band grid">
       <div class="c1-5 score-block">
-        <div class="dial" id="scoreDial" data-score="${report.score}">
-          <svg viewBox="0 0 200 200" role="img" aria-label="Readiness score: ${report.score} out of 100">
+        <div class="dial" id="scoreDial" data-score="${score}">
+          <svg viewBox="0 0 200 200" role="img" aria-label="Readiness score: ${score} out of 100">
             <circle class="track" cx="100" cy="100" r="88"></circle>
             <circle class="arc" id="scoreArc" cx="100" cy="100" r="88" stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${circumference.toFixed(1)}" data-target="${offset.toFixed(1)}"></circle>
           </svg>
           <div class="dial-center">
-            <span class="score-num" id="scoreNum" data-target="${report.score}">0</span>
+            <span class="score-num" id="scoreNum" data-target="${score}">0</span>
             <span class="score-of">OUT OF 100</span>
           </div>
         </div>
@@ -153,21 +158,27 @@ export function renderReport(container, report, { shared = false } = {}) {
       <div class="c6-12 score-side">
         <p class="label">Score by area</p>
         <ul class="cats">
-          ${cats.map((c) => `<li>
+          ${cats.map((c) => {
+            const pct = Math.max(0, Math.min(100, toNum(c.pct)));
+            return `<li>
             <span class="cat-name">${esc(c.name)}</span>
-            <span class="cat-score">${c.score} / ${c.max}</span>
-            <span class="cat-bar ${c.pct < 50 ? 'low' : ''}" aria-hidden="true"><i data-w="${c.pct}" style="width:0%"></i></span>
-          </li>`).join('')}
+            <span class="cat-score">${toNum(c.score)} / ${toNum(c.max)}</span>
+            <span class="cat-bar ${pct < 50 ? 'low' : ''}" aria-hidden="true"><i data-w="${pct}" style="width:0%"></i></span>
+          </li>`;
+          }).join('')}
         </ul>
 
         <p class="label">Fix these first</p>
         ${(report.priorityFixes || []).length
           ? `<ol class="fixes">
-              ${report.priorityFixes.map((f) => `<li>
-                <div class="fix-head"><strong>${esc(f.label)}</strong><span class="fix-lost">${f.lost > 0 ? `+${f.lost} pts available` : 'polish'}</span></div>
+              ${report.priorityFixes.map((f) => {
+                const lost = toNum(f.lost);
+                return `<li>
+                <div class="fix-head"><strong>${esc(f.label)}</strong><span class="fix-lost">${lost > 0 ? `+${lost} pts available` : 'polish'}</span></div>
                 <p class="fix-detail">${esc(f.detail)}</p>
                 <p class="fix-how">${esc(f.fix)}</p>
-              </li>`).join('')}
+              </li>`;
+              }).join('')}
             </ol>`
           : `<p class="muted" style="margin:0">No failed or partial checks on the homepage. Check your key inner pages, or request a Pro Audit for prompt-level citation testing.</p>`}
       </div>
@@ -231,7 +242,7 @@ function wireReport(root, report, { shared }) {
   const arc = root.querySelector('#scoreArc');
   const num = root.querySelector('#scoreNum');
   const bars = [...root.querySelectorAll('.cat-bar i')];
-  const targetScore = Number(report.score) || 0;
+  const targetScore = Math.max(0, Math.min(100, Math.round(toNum(report.score))));
   const animate = () => {
     if (arc) arc.style.strokeDashoffset = arc.dataset.target;
     for (const b of bars) b.style.width = `${b.dataset.w}%`;
