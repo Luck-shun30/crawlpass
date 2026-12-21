@@ -521,7 +521,11 @@ textarea {
 .report-shell {
   border-top: 2px solid var(--ink);
   padding-top: 24px;
+  margin-inline: var(--pad);
 }
+
+/* Inner grids align to the same --pad edge as the shell's top rule. */
+.report-shell .grid { padding-inline: 0; }
 
 .report-head {
   row-gap: 16px;
