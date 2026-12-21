@@ -505,7 +505,7 @@
 
         <article class="c1-9 prose">
           <h2 id="not-scored">The 14 sites we could not score</h2>
-          <p>We report these separately because a refused scan is not a score. 12 sites answered our scanner with HTTP 401, 403, 429, or 503 — bot protection or a firewall refused an identified automated request. 1 site disallowed CrawlPassBot in robots.txt, which we honor. 1 failed a DNS or safety check. A site that blocks an identified scanner may also block AI crawlers at the edge; we do not assume that it does.</p>
+          <p>We report these separately because a refused scan is not a score. 12 sites answered our scanner with HTTP 401, 403, 429, or 503 — bot protection or a firewall refused an identified automated request. 1 site disallowed CrawlPassBot in robots.txt, which we honor. 1 was skipped at scan time by a safety guard that was over-broad (since fixed; not re-scored here). A site that blocks an identified scanner may also block AI crawlers at the edge; we do not assume that it does.</p>
         </article>
         <div class="c1-12">
           <div class="table-wrap">
@@ -521,7 +521,7 @@
 <tr><td><code>paypal.com</code></td><td>Refused the scanner (bot protection or firewall)</td></tr>
 <tr><td><code>coinbase.com</code></td><td>Refused the scanner (bot protection or firewall)</td></tr>
 <tr><td><code>udemy.com</code></td><td>Refused the scanner (bot protection or firewall)</td></tr>
-<tr><td><code>harvard.edu</code></td><td>DNS returned a non-public address; skipped by the scanner SSRF guard</td></tr>
+<tr><td><code>harvard.edu</code></td><td>Skipped at scan time by an over-broad private-IP guard (fixed afterward; not re-scored in this index)</td></tr>
 <tr><td><code>mayoclinic.org</code></td><td>Refused the scanner (bot protection or firewall)</td></tr>
 <tr><td><code>zocdoc.com</code></td><td>Refused the scanner (bot protection or firewall)</td></tr>
 <tr><td><code>doordash.com</code></td><td>Refused the scanner (bot protection or firewall)</td></tr>

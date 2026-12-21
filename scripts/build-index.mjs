@@ -57,7 +57,7 @@ const reachableRows = ok
 const reasonText = (r) => {
   if (r.error === 'SITE_BLOCKED') return 'Refused the scanner (bot protection or firewall)';
   if (r.error === 'OPTED_OUT') return 'Opted out via robots.txt (CrawlPassBot disallowed)';
-  if (r.error === 'URL_NOT_ALLOWED') return 'DNS returned a non-public address; skipped by the scanner SSRF guard';
+  if (r.error === 'URL_NOT_ALLOWED') return 'Skipped at scan time by an over-broad private-IP guard (fixed afterward; not re-scored in this index)';
   return r.error || 'Error';
 };
 
@@ -65,7 +65,8 @@ const unreachableRows = unreachable
   .map((r) => `<tr><td><code>${esc(r.domain)}</code></td><td>${esc(reasonText(r))}</td></tr>`)
   .join('\n');
 
-const date = new Date().toISOString().slice(0, 10);
+// Date of the scan run this report describes. Pass a third CLI argument to override.
+const date = process.argv[4] || '2026-12-21';
 const title = 'The AI Search Readiness Index — December 2026 — CrawlPass';
 const desc = `We scanned ${results.length} well-known websites for AI search readiness. ${pct(edgeBlocked.length)} let robots.txt allow AI search crawlers but were blocked at the edge, ${pct(blocksSearch.length)} blocked search crawlers outright, and ${pct(llmsValid.length)} published a valid llms.txt.`;
 
@@ -172,7 +173,7 @@ ${reachableRows}
 
         <article class="c1-9 prose">
           <h2 id="not-scored">The ${unreachable.length} sites we could not score</h2>
-          <p>We report these separately because a refused scan is not a score. ${refused.length} sites answered our scanner with HTTP 401, 403, 429, or 503 — bot protection or a firewall refused an identified automated request. ${optedOut.length} site disallowed CrawlPassBot in robots.txt, which we honor. ${otherFail.length ? `${otherFail.length} failed a DNS or safety check.` : ''} A site that blocks an identified scanner may also block AI crawlers at the edge; we do not assume that it does.</p>
+          <p>We report these separately because a refused scan is not a score. ${refused.length} sites answered our scanner with HTTP 401, 403, 429, or 503 — bot protection or a firewall refused an identified automated request. ${optedOut.length} site disallowed CrawlPassBot in robots.txt, which we honor. ${otherFail.length ? `${otherFail.length} was skipped at scan time by a safety guard that was over-broad (since fixed; not re-scored here).` : ''} A site that blocks an identified scanner may also block AI crawlers at the edge; we do not assume that it does.</p>
         </article>
         <div class="c1-12">
           <div class="table-wrap">
