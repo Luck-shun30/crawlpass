@@ -6,7 +6,7 @@ crawl, read, and cite their site — with exact evidence, prioritized fixes, and
 ready-to-paste files (`llms.txt`, split `robots.txt` policy, JSON-LD). Revenue comes from
 done-for-you Fix Packs and audits.
 
-Live: https://crawlpass-eta.vercel.app
+Live: https://crawlpass-eta.vercel.app · Data report: https://crawlpass-eta.vercel.app/ai-search-index/ · Guide: https://crawlpass-eta.vercel.app/guide/
 
 ## What it checks (30 checks, 100 points)
 
@@ -56,6 +56,7 @@ Without these variables the scanner still works; lead and share endpoints return
 npm test                 # unit tests (node:test, no dependencies)
 npm run dev              # http://127.0.0.1:4173  (static + /api/*)
 npm run prospect -- sites.txt out.json   # scan a list of domains and export results
+node scripts/build-index.mjs results.json public/ai-search-index/index.html  # rebuild the public data report
 ```
 
 Node.js >= 20 is required (uses built-in fetch, `node:test`).

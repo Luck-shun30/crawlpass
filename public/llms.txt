@@ -7,17 +7,18 @@ CrawlPass is a deterministic scanner (no LLM guessing) that checks 30 signals ac
 ## Key pages
 
 - [Home](https://crawlpass-eta.vercel.app/): Run the free AI Search Readiness scan
-- [What we check](https://crawlpass-eta.vercel.app/#what): The five scored areas and 25 checks explained
+- [What we check](https://crawlpass-eta.vercel.app/#what): The five scored areas and 30 checks explained
 - [Pricing](https://crawlpass-eta.vercel.app/#pricing): Free scan, Fix Pack $79, Pro Audit $199, Agency 5-Pack $299
 - [FAQ](https://crawlpass-eta.vercel.app/#faq): llms.txt, GPTBot vs OAI-SearchBot, guarantees, privacy
 
-## Guides
+## Guides and data
 
 - [The 2026 guide to AI search readiness](https://crawlpass-eta.vercel.app/guide/): Crawlers, robots.txt policy, llms.txt, schema, and a practical checklist
 - [Crawler access](https://crawlpass-eta.vercel.app/guide/#crawler-access): Search crawlers vs training crawlers, engine by engine
 - [llms.txt in practice](https://crawlpass-eta.vercel.app/guide/#llms-txt): What the file is, what good looks like, and what it cannot do
 - [Structured data that names your entity](https://crawlpass-eta.vercel.app/guide/#structured-data): Organization, WebSite, and content schema
 - [A 30-day fix checklist](https://crawlpass-eta.vercel.app/guide/#checklist): Order of operations from blockers to polish
+- [AI Search Readiness Index, December 2026](https://crawlpass-eta.vercel.app/ai-search-index/): 59 well-known websites scanned for crawler access, edge blocks, llms.txt, schema, and readable HTML
 
 ## Optional
 
