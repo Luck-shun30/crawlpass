@@ -2,7 +2,7 @@
 // Creates a pending order, then redirects to the RevenueCat Web Purchase Link with
 // our order's app_user_id and preselected package. No money moves on this site.
 import { insertService, supabaseServiceConfigured } from '../lib/supabase.js';
-import { appUserIdForRef, buildPurchaseLink, generateOrderRef, planToProduct, safeEqual } from '../lib/payments.js';
+import { appUserIdForRef, buildPurchaseLink, generateOrderRef, normalizeAllowedEnvironments, planToProduct, safeEqual } from '../lib/payments.js';
 
 const WINDOW_MS = 60_000;
 const buckets = new Map();
@@ -75,6 +75,17 @@ export default async function handler(req, res) {
       return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will send a payment link.', plan);
     }
   }
+  // Live mode fails closed: never take a real payment unless the webhook is able to confirm it
+  // (PRODUCTION events allowed + at least one webhook verifier configured). Otherwise a buyer
+  // could be charged while the webhook ignores the event and the order stays pending.
+  if (mode === 'live') {
+    const envs = normalizeAllowedEnvironments(process.env.REVENUECAT_ALLOWED_ENVIRONMENT || 'SANDBOX');
+    const verifier = Boolean(process.env.REVENUECAT_WEBHOOK_SIGNING_SECRET || process.env.REVENUECAT_WEBHOOK_AUTH);
+    if (!envs.includes('PRODUCTION') || !verifier) {
+      console.error(`checkout unavailable: live mode requires PRODUCTION webhook events and a verifier (production allowed: ${envs.includes('PRODUCTION')}, verifier: ${verifier})`);
+      return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will send a payment link.', plan);
+    }
+  }
   const link = String(mode === 'live' ? process.env.REVENUECAT_PURCHASE_LINK || '' : process.env.REVENUECAT_SANDBOX_LINK || '').trim();
   if (!/^https:\/\/[^\s]+$/i.test(link)) {
     return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will send a payment link.', plan);
@@ -96,6 +107,7 @@ export default async function handler(req, res) {
       provider: 'revenuecat',
       rc_app_user_id: appUserId,
       source: 'web',
+      rc_environment: mode === 'live' ? 'PRODUCTION' : 'SANDBOX',
     }, { select: false });
   } catch (err) {
     console.error('checkout order insert failed', err?.message || err);

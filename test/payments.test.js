@@ -153,6 +153,11 @@ test('decideEvent: purchase rejections', () => {
 test('decideEvent: refunds and unrelated events', () => {
   const paid = { ...baseOrder, status: 'paid', rc_transaction_id: 'tx-1', rc_environment: 'SANDBOX' };
   assert.deepEqual(decideEvent(paidEvent({ type: 'REFUND' }), paid), { action: 'mark_refunded', outcome: 'refunded' });
+  // A refund for a different transaction than the one that paid this order is rejected.
+  assert.deepEqual(decideEvent(paidEvent({ type: 'REFUND', transaction_id: 'tx-OTHER' }), paid), { action: 'reject', outcome: 'refund_transaction_mismatch' });
+  assert.deepEqual(decideEvent(paidEvent({ type: 'REFUND', transaction_id: undefined }), paid), { action: 'mark_refunded', outcome: 'refunded' });
+  // CANCELLATION has no transaction id in RevenueCat's payload: support reason still refunds.
+  assert.deepEqual(decideEvent(paidEvent({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT', transaction_id: undefined }), paid), { action: 'mark_refunded', outcome: 'refunded' });
   assert.deepEqual(decideEvent(paidEvent({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT' }), paid), { action: 'mark_refunded', outcome: 'refunded' });
   assert.deepEqual(decideEvent(paidEvent({ type: 'CANCELLATION', cancel_reason: 'UNSUBSCRIBE' }), paid), { action: 'ignore', outcome: 'ignored_type' });
   assert.deepEqual(decideEvent(paidEvent({ type: 'REFUND' }), baseOrder), { action: 'ignore', outcome: 'refund_unmatched' });
@@ -326,12 +331,13 @@ test('checkout: creates a pending order and redirects to sandbox link in test mo
     assert.equal(order.amount_cents, 7900);
     assert.equal(order.currency, 'USD');
     assert.equal(order.rc_app_user_id, `cp_${order.public_ref}`);
+    assert.equal(order.rc_environment, 'SANDBOX');
     assert.equal(res.headers.location, `https://pay.rev.cat/sandbox-token/cp_${order.public_ref}?package_id=fix-pack`);
   } finally { fake.restore(); }
 });
 
 test('checkout: live mode uses the production link; pro-audit maps to pro-audit package', async () => {
-  applyEnv({ PAYMENTS_MODE: 'live' });
+  applyEnv({ PAYMENTS_MODE: 'live', REVENUECAT_ALLOWED_ENVIRONMENT: 'PRODUCTION' });
   const fake = makeSupabaseFake();
   try {
     const res = mockRes();
@@ -339,7 +345,40 @@ test('checkout: live mode uses the production link; pro-audit maps to pro-audit 
     assert.equal(res.statusCode, 302);
     const order = fake.db.orders[0];
     assert.equal(order.amount_cents, 19900);
+    assert.equal(order.rc_environment, 'PRODUCTION');
     assert.equal(res.headers.location, `https://pay.rev.cat/live-token/cp_${order.public_ref}?package_id=pro-audit`);
+  } finally { fake.restore(); }
+});
+
+test('checkout: live mode fails closed unless PRODUCTION events are allowed and a webhook verifier is set', async () => {
+  const cases = [
+    { name: 'no PRODUCTION allowed', env: { PAYMENTS_MODE: 'live' } },
+    { name: 'SANDBOX only', env: { PAYMENTS_MODE: 'live', REVENUECAT_ALLOWED_ENVIRONMENT: 'SANDBOX', REVENUECAT_WEBHOOK_SIGNING_SECRET: 'sign-secret' } },
+    { name: 'no verifier', env: { PAYMENTS_MODE: 'live', REVENUECAT_ALLOWED_ENVIRONMENT: 'PRODUCTION', REVENUECAT_WEBHOOK_AUTH: undefined, REVENUECAT_WEBHOOK_SIGNING_SECRET: undefined } },
+  ];
+  for (const c of cases) {
+    applyEnv(c.env);
+    const fake = makeSupabaseFake();
+    try {
+      const api = mockRes();
+      await checkoutHandler({ method: 'GET', headers: { accept: 'application/json' }, query: { plan: 'fix-pack' } }, api);
+      assert.equal(api.statusCode, 503, c.name);
+      assert.equal(jsonBody(api).error.code, 'CHECKOUT_NOT_AVAILABLE', c.name);
+      const browser = mockRes();
+      await checkoutHandler({ method: 'GET', headers: { accept: 'text/html' }, query: { plan: 'fix-pack' } }, browser);
+      assert.equal(browser.statusCode, 302, c.name);
+      assert.equal(browser.headers.location, '/?checkout=soon&plan=fix-pack#pricing', c.name);
+      assert.equal(fake.db.orders.length, 0, c.name);
+    } finally { fake.restore(); }
+  }
+  // HMAC-only live config is accepted.
+  applyEnv({ PAYMENTS_MODE: 'live', REVENUECAT_ALLOWED_ENVIRONMENT: 'PRODUCTION', REVENUECAT_WEBHOOK_AUTH: undefined, REVENUECAT_WEBHOOK_SIGNING_SECRET: 'sign-secret' });
+  const fake = makeSupabaseFake();
+  try {
+    const res = mockRes();
+    await checkoutHandler({ method: 'GET', headers: { accept: 'application/json' }, query: { plan: 'fix-pack' } }, res);
+    assert.equal(res.statusCode, 302);
+    assert.equal(fake.db.orders.length, 1);
   } finally { fake.restore(); }
 });
 
@@ -537,6 +576,19 @@ test('webhook: REFUND moves a paid order to refunded', async () => {
   } finally { fake.restore(); }
 });
 
+test('webhook: REFUND for a different transaction is rejected and the order stays paid', async () => {
+  applyEnv();
+  const fake = makeSupabaseFake({ orders: [seedOrder({ status: 'paid', rc_transaction_id: 'tx-1', rc_environment: 'SANDBOX' })] });
+  try {
+    const res = await callWebhook({ api_version: '1.0', event: paidEvent({ id: 'evt-r2', type: 'REFUND', transaction_id: 'tx-OTHER' }) });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.outcome, 'refund_transaction_mismatch');
+    assert.equal(fake.db.orders[0].status, 'paid');
+    assert.equal(fake.db.orders[0].refunded_at || null, null);
+    assert.equal(fake.db.payment_events[0].outcome, 'refund_transaction_mismatch');
+  } finally { fake.restore(); }
+});
+
 test('webhook: malformed JSON or missing event is 400', async () => {
   applyEnv();
   const fake = makeSupabaseFake();
@@ -627,6 +679,35 @@ test('order POST: attaches contact details without changing payment state', asyn
     const unknown = mockRes();
     await orderHandler({ method: 'POST', headers: {}, body: { ref: '0000000000', email: 'buyer@example.com' } }, unknown);
     assert.equal(unknown.statusCode, 404);
+  } finally { fake.restore(); }
+});
+
+test('order POST: never overwrites or clears contact details already stored on a paid order', async () => {
+  applyEnv();
+  const fake = makeSupabaseFake({ orders: [seedOrder({ status: 'paid', rc_environment: 'PRODUCTION', customer_email: 'buyer@example.com', site: 'buyer.com', customer_note: 'first note' })] });
+  try {
+    const res = mockRes();
+    await orderHandler({
+      method: 'POST', headers: {}, body: { ref: 'abcdef1234', email: 'attacker@example.com', site: '', note: 'overwrite', company: '' },
+    }, res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(jsonBody(res), { ok: true });
+    const order = fake.db.orders[0];
+    assert.equal(order.customer_email, 'buyer@example.com');
+    assert.equal(order.site, 'buyer.com');
+    assert.equal(order.customer_note, 'first note');
+
+    // A second request on an order that has an email but no site can fill only the empty field.
+    const fake2 = makeSupabaseFake({ orders: [seedOrder({ status: 'paid', rc_environment: 'PRODUCTION', customer_email: 'buyer@example.com', site: null, customer_note: null })] });
+    try {
+      const res2 = mockRes();
+      await orderHandler({ method: 'POST', headers: {}, body: { ref: 'abcdef1234', email: 'other@example.com', site: 'buyer.com', note: 'hello', company: '' } }, res2);
+      assert.equal(res2.statusCode, 200);
+      const o = fake2.db.orders[0];
+      assert.equal(o.customer_email, 'buyer@example.com');
+      assert.equal(o.site, 'buyer.com');
+      assert.equal(o.customer_note, 'hello');
+    } finally { fake2.restore(); }
   } finally { fake.restore(); }
 });
 

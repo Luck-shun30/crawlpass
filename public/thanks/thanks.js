@@ -4,6 +4,14 @@ const REF_RE = /^[a-f0-9]{10}$/;
 
 const state = { ref: '', order: null, timer: null, attempts: 0, stopped: false };
 
+function stopPolling() {
+  state.stopped = true;
+  if (state.timer) {
+    window.clearInterval(state.timer);
+    state.timer = null;
+  }
+}
+
 function money(cents, currency) {
   try {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'USD' }).format((Number(cents) || 0) / 100);
@@ -102,7 +110,7 @@ function showPending(order, final = false) {
   if (final) {
     panel.append(
       el('h2', '', 'We have not received a payment confirmation yet.'),
-      el('p', '', 'If you completed checkout, confirmation can take a few minutes. This page will keep checking for two minutes; you can also reload it later, or email us and we will check manually.'),
+      el('p', '', 'If you completed checkout, confirmation can take a few minutes. This page has stopped checking for now; reload it later, or email us and we will check manually.'),
       el('p', '', 'If you closed checkout without paying, you have not been charged.'),
       row('Order', order.ref),
       row('Product', order.product),
@@ -141,20 +149,20 @@ async function refresh() {
     return;
   }
   if (order?.missing) {
-    state.stopped = true;
+    stopPolling();
     showUnknown();
     return;
   }
   state.order = order;
   state.attempts += 1;
   if (order.paid) {
-    state.stopped = true;
+    stopPolling();
     showPaid(order);
     return;
   }
   const final = state.attempts >= 40; // ~2 minutes at 3s intervals
   showPending(order, final);
-  if (final) state.stopped = true;
+  if (final) stopPolling();
 }
 
 function wireIntake(form, order) {

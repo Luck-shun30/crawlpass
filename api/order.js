@@ -117,15 +117,28 @@ export default async function handler(req, res) {
     return send(res, 400, { error: { code: 'INVALID_EMAIL', message: 'Enter a valid email address so we can reply.' } });
   }
   try {
+    // Attach-only: read what is already stored and fill empty fields only. Contact details
+    // are never overwritten or cleared by a later request (anyone with the ref could try).
+    const existing = await selectService(
+      'orders',
+      `public_ref=eq.${ref}&select=id,public_ref,customer_email,site,customer_note&limit=1`,
+    );
+    if (!existing.length) {
+      return send(res, 404, { error: { code: 'NOT_FOUND', message: 'Order not found.' } });
+    }
+    const current = existing[0];
+    const patch = {};
+    if (email && !current.customer_email) patch.customer_email = email;
+    if (site && !current.site) patch.site = site;
+    if (note && !current.customer_note) patch.customer_note = note;
+    if (!Object.keys(patch).length) {
+      return send(res, 200, { ok: true });
+    }
+    patch.updated_at = new Date().toISOString();
     const rows = await patchService(
       'orders',
-      `public_ref=eq.${ref}&select=public_ref,status`,
-      {
-        customer_email: email,
-        site: site || null,
-        customer_note: note || null,
-        updated_at: new Date().toISOString(),
-      },
+      `id=eq.${encodeURIComponent(current.id)}&select=public_ref,status`,
+      patch,
     );
     if (!Array.isArray(rows) || !rows.length) {
       return send(res, 404, { error: { code: 'NOT_FOUND', message: 'Order not found.' } });

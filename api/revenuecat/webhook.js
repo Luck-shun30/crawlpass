@@ -185,12 +185,20 @@ async function handleWebhook(request) {
         }
       }
     } else if (decision.action === 'mark_refunded' && order) {
-      await patchService(
+      const updated = await patchService(
         'orders',
         `id=eq.${encodeURIComponent(order.id)}&status=in.(paid,fulfilling,delivered)`,
         { status: 'refunded', refunded_at: nowIso, updated_at: nowIso },
-        { select: false },
+        { select: 'id,status' },
       );
+      if (!Array.isArray(updated) || updated.length === 0) {
+        // Another delivery changed the order between our read and write.
+        const fresh = await selectService(
+          'orders',
+          `id=eq.${encodeURIComponent(order.id)}&select=id,status&limit=1`,
+        );
+        outcome = fresh[0] && fresh[0].status === 'refunded' ? 'refunded' : 'refund_not_applied';
+      }
     }
 
     await patchService(
