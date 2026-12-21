@@ -28,19 +28,20 @@ const routes = {
   '/api/scan': (await import('../api/scan.js')).default,
   '/api/lead': (await import('../api/lead.js')).default,
   '/api/report': (await import('../api/report.js')).default,
+  '/api/checkout': (await import('../api/checkout.js')).default,
+  '/api/order': (await import('../api/order.js')).default,
+  '/api/revenuecat/webhook': (await import('../api/revenuecat/webhook.js')).default,
 };
 
-async function readBody(req) {
+async function readRawBody(req) {
   const chunks = [];
   let total = 0;
   for await (const c of req) {
     total += c.length;
-    if (total > 200_000) throw new Error('Body too large');
+    if (total > 300_000) throw new Error('Body too large');
     chunks.push(c);
   }
-  if (!chunks.length) return undefined;
-  const raw = Buffer.concat(chunks).toString('utf8');
-  try { return JSON.parse(raw); } catch { return raw; }
+  return chunks.length ? Buffer.concat(chunks) : Buffer.alloc(0);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -49,7 +50,15 @@ const server = http.createServer(async (req, res) => {
     const api = routes[url.pathname];
     if (api) {
       req.query = Object.fromEntries(url.searchParams.entries());
-      if (req.method === 'POST') req.body = await readBody(req);
+      if (req.method === 'POST') {
+        // Keep the raw bytes (webhook HMAC) and the old parsed-body behavior for other routes.
+        const raw = await readRawBody(req);
+        req.rawBody = raw;
+        if (raw.length) {
+          const text = raw.toString('utf8');
+          try { req.body = JSON.parse(text); } catch { req.body = text; }
+        }
+      }
       // Minimal res helpers compatible with Vercel-style handlers.
       res.status = (code) => { res.statusCode = code; return res; };
       res.json = (obj) => { res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(obj)); return res; };

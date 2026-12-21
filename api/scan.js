@@ -1,6 +1,7 @@
 // api/scan.js — GET /api/scan?url=example.com
 import { scanSite, ScanError } from '../lib/scan.js';
 import { insertRow } from '../lib/supabase.js';
+import { attestationFor } from '../lib/attest.js';
 
 const WINDOW_MS = 60_000;
 const LIMIT = 30;
@@ -58,6 +59,9 @@ export default async function handler(req, res) {
       grade: report.grade,
       duration_ms: report.elapsedMs,
     }).catch(() => {});
+    // Server attestation: lets /api/report reject forged share payloads later.
+    const attestKey = process.env.REPORT_ATTEST_KEY;
+    if (attestKey) report._attestation = attestationFor(report, attestKey);
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
     return send(res, 200, report);
   } catch (err) {

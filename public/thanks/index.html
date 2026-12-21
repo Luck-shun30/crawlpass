@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order status — CrawlPass</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f3efe5">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .thanks-wrap { max-width: 760px; }
+    .thanks-panel { border: 1px solid var(--rule-strong); border-top: 2px solid var(--accent); background: #fbf8f1; padding: clamp(22px, 3.4vw, 40px); margin-top: 28px; }
+    .thanks-panel h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 12px; }
+    .thanks-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
+    .thanks-row span:first-child { color: var(--muted); }
+    .thanks-row span:last-child { font-family: var(--font-mono); font-size: 14px; text-align: right; }
+    .thanks-badge { display: inline-block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border: 1px solid var(--rule-strong); margin-bottom: 14px; }
+    .thanks-badge.ok { border-color: #2c6b3f; color: #2c6b3f; }
+    .thanks-badge.test { border-color: var(--accent); color: var(--accent); }
+    .thanks-form { margin-top: 8px; }
+    .thanks-form .field { margin-bottom: 16px; }
+    .thanks-form label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+    .thanks-form input, .thanks-form textarea { width: 100%; padding: 11px 12px; border: 1px solid var(--rule-strong); background: #fffdf8; border-radius: 0; }
+    .thanks-form textarea { min-height: 92px; resize: vertical; }
+    .thanks-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
+    .thanks-error { color: var(--accent); font-size: 14px; margin: 10px 0 0; min-height: 1.2em; }
+    .thanks-note { font-size: 14px; color: var(--muted); }
+    .thanks-list { padding-left: 20px; margin: 12px 0 0; }
+    .thanks-list li { margin-bottom: 8px; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="CrawlPass home">Crawl<em>Pass</em></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/">Scanner</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/guide/">Guide</a>
+      <a href="/terms/">Terms</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="section" style="padding-top:clamp(48px,6vw,88px)">
+      <div class="grid">
+        <div class="c1-8 thanks-wrap">
+          <p class="label">Order status</p>
+          <h1 class="display" style="font-size:clamp(2.3rem,4.6vw,3.6rem);margin:0 0 14px">Thank you for your order.</h1>
+          <p class="muted" style="max-width:60ch;margin-top:0">This page checks your order directly with our server. A browser redirect alone never counts as payment — we confirm the payment with the payment provider first.</p>
+
+          <div class="thanks-panel" id="statusPanel" role="status" aria-live="polite">
+            <p class="thanks-note" id="statusText">Checking your order…</p>
+          </div>
+
+          <div class="thanks-panel" id="intakePanel" hidden>
+            <h2>Tell us where to send the work</h2>
+            <p class="muted" style="margin-top:0">Enter the website for this order and the email we should reply to. We answer within one business day.</p>
+            <form class="thanks-form" id="intakeForm" novalidate>
+              <div class="field">
+                <label for="intakeEmail">Work email</label>
+                <input id="intakeEmail" name="email" type="email" autocomplete="email" required placeholder="you@company.com">
+              </div>
+              <div class="field">
+                <label for="intakeSite">Website to audit</label>
+                <input id="intakeSite" name="site" type="text" inputmode="url" autocomplete="url" placeholder="yourdomain.com">
+              </div>
+              <div class="field">
+                <label for="intakeNote">Anything we should know? (optional)</label>
+                <textarea id="intakeNote" name="note" maxlength="1000" placeholder="E.g. focus on the pricing and docs pages first."></textarea>
+              </div>
+              <div class="hp" aria-hidden="true">
+                <label for="intakeCompany">Company</label>
+                <input id="intakeCompany" name="company" type="text" tabindex="-1" autocomplete="off">
+              </div>
+              <p class="thanks-error" id="intakeError" role="alert"></p>
+              <div class="thanks-actions">
+                <button class="btn btn-primary" id="intakeSubmit" type="submit">Send details</button>
+                <span class="thanks-note">Or email <a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a></span>
+              </div>
+              <p class="thanks-note" style="margin:14px 0 0">We use these details only to deliver and support this order. See <a href="/terms/">Terms</a>.</p>
+            </form>
+          </div>
+
+          <p class="thanks-note" style="margin-top:24px">Need help with an order? Email <a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a> and include your order reference if you have it. <a href="/">Back to CrawlPass</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><a class="brand" href="/">Crawl<em>Pass</em></a><p style="margin:8px 0 0">Your pass into AI answers.</p></div>
+    <div class="footer-col"><a href="/#what">What we check</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a><a href="/terms/">Terms</a><a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a></div>
+    <p style="flex-basis:100%;margin:0">© 2026 CrawlPass. Scores describe technical readiness, not a promise of citations.</p>
+  </footer>
+
+  <script type="module" src="/thanks/thanks.js"></script>
+</body>
+</html>

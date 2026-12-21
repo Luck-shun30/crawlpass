@@ -207,21 +207,31 @@
             <div class="price-name">Fix Pack</div>
             <p class="price-desc">Done for you in 2 business days: reviewed audit document, final <span class="mono">llms.txt</span>, split <span class="mono">robots.txt</span> policy, JSON-LD blocks, metadata fixes, a 30-day action list, and one re-scan after you deploy.</p>
             <div class="price-amt">$79 once</div>
-            <div class="price-cta"><button class="btn btn-small" type="button" data-open-lead="fix-pack">Request</button></div>
+            <div class="price-cta">
+              <a class="btn btn-small btn-primary" href="/api/checkout?plan=fix-pack">Buy — $79</a>
+              <button class="price-alt" type="button" data-open-lead="fix-pack">or request an invoice</button>
+            </div>
           </div>
           <div class="price-row">
             <div class="price-name">Pro Audit</div>
             <p class="price-desc">Fix Pack plus 10 key pages reviewed, 20 real buyer questions tested across ChatGPT, Perplexity, Claude, Gemini, and Copilot, a competitor citation comparison, and a 45-minute walkthrough.</p>
             <div class="price-amt">$199 once</div>
-            <div class="price-cta"><button class="btn btn-small" type="button" data-open-lead="pro-audit">Request</button></div>
+            <div class="price-cta">
+              <a class="btn btn-small" href="/api/checkout?plan=pro-audit">Buy — $199</a>
+              <button class="price-alt" type="button" data-open-lead="pro-audit">or request an invoice</button>
+            </div>
           </div>
           <div class="price-row">
             <div class="price-name">Agency 5-Pack</div>
             <p class="price-desc">Five Fix Packs for client sites, with white-labeled summaries an agency can hand to clients. About $60 per site.</p>
             <div class="price-amt">$299 once</div>
-            <div class="price-cta"><button class="btn btn-small" type="button" data-open-lead="agency-pack">Request</button></div>
+            <div class="price-cta">
+              <a class="btn btn-small" href="/api/checkout?plan=agency-pack">Buy — $299</a>
+              <button class="price-alt" type="button" data-open-lead="agency-pack">or request an invoice</button>
+            </div>
           </div>
-          <p class="small muted" style="margin-top:20px">Requests are reviewed by a person before any invoice. Nothing is charged on this site. Monitor ($19/mo, weekly re-scans and alerts) is planned; choose it in the request form to join the notify list.</p>
+          <p class="checkout-note" id="checkoutNote" role="status" hidden></p>
+          <p class="small muted" style="margin-top:20px">Every paid option is a one-time charge in US dollars. Online checkout is hosted by RevenueCat Billing (Stripe); we never see or store card details. Prefer an invoice? Choose “or request an invoice” and we reply within one business day. Monitor ($19/mo, weekly re-scans and alerts) is waitlist-only: choose it in the request form to be notified when billing opens.</p>
         </div>
       </div>
     </section>
@@ -253,7 +263,7 @@
           </details>
           <details>
             <summary>What happens to my data?</summary>
-            <p class="faq-a">Scans need no account. We store an anonymous usage row per scan (host, URL, score, grade, duration) to measure usage; it is not linked to you. If you request a Fix Pack, we store your email, site, plan, and note so we can reply. Share links you create yourself contain your public scan result. We do not sell data.</p>
+            <p class="faq-a">Scans need no account. We store an anonymous usage row per scan (host, URL, score, grade, duration) to measure usage; it is not linked to you. If you request or buy a Fix Pack, we store your email, site, plan, note, and order status so we can deliver and support it. Payments run on a hosted checkout by RevenueCat Billing (Stripe); we never see or store card numbers. Share links you create yourself contain your public scan result. We do not sell data.</p>
           </details>
         </div>
       </div>
@@ -271,6 +281,7 @@
       <a href="#what">What we check</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
+      <a href="/terms/">Terms</a>
       <a href="/bot">CrawlPassBot</a>
       <a href="https://github.com/Luck-shun30/crawlpass" rel="noopener">GitHub</a>
       <a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a>

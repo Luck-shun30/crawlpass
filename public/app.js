@@ -234,9 +234,27 @@ function boot() {
   const params = new URLSearchParams(location.search);
   const plan = params.get('plan');
   const site = params.get('site');
-  if (plan && VALID_PLANS.includes(plan)) {
-    if (site && $('#leadSite')) $('#leadSite').value = site.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    openLead(plan, site || undefined);
+  const siteClean = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+  const checkout = params.get('checkout');
+  if (checkout === 'soon' || checkout === 'unavailable') {
+    // Online checkout is not open yet (or the payment provider was unreachable).
+    // Explain it in the pricing section and fall back to the request form.
+    const note = $('#checkoutNote');
+    if (note) {
+      note.textContent = 'Online checkout is opening shortly. Send a request and we will reply within one business day with a secure payment link. Nothing has been charged.';
+      note.hidden = false;
+    }
+    if (plan && VALID_PLANS.includes(plan)) openLead(plan, siteClean || undefined);
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete('checkout');
+      u.searchParams.delete('plan');
+      u.searchParams.delete('site');
+      history.replaceState(null, '', `${u.pathname}${u.search}#pricing`);
+    } catch { /* ignore */ }
+  } else if (plan && VALID_PLANS.includes(plan)) {
+    if (siteClean && $('#leadSite')) $('#leadSite').value = siteClean;
+    openLead(plan, siteClean || undefined);
   }
   const url = params.get('url');
   if (url) {

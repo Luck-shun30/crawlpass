@@ -23,23 +23,37 @@ robots.txt and blocks SSRF targets (private IPs, localhost, IP literals, credent
 
 ## Architecture
 
-- **Zero dependencies, zero build step.** Static site in `public/` + three Node.js
+- **Zero dependencies, zero build step.** Static site in `public/` + Node.js
   serverless functions in `api/` on Vercel's free Hobby plan.
 - `lib/audit.js` — pure parsing, evaluation, scoring, and generators (robots.txt, llms.txt,
   HTML, JSON-LD, sitemaps). Fully unit-tested.
-- `lib/scan.js` — fetch orchestration: SSRF guards, redirect limits, timeouts, size caps,
-  parallel sub-resource fetches, edge tests.
+- `lib/scan.js` — fetch orchestration: SSRF guards with pinned-IP requests, redirect limits,
+  timeouts, size caps, parallel sub-resource fetches, edge tests.
+- `lib/attest.js`, `lib/payments.js` — HMAC attestation of scan reports; pure payment helpers
+  (catalog, purchase-link builder, webhook auth/HMAC verification, event decisions).
 - `api/scan.js` — `GET /api/scan?url=…` (30 scans/min per IP, cached 5 min on the CDN).
 - `api/lead.js` — `POST /api/lead` stores Fix Pack / audit requests in Supabase (insert-only
   anon role under RLS, honeypot field, rate limited).
 - `api/report.js` — `POST /api/report` creates a share link; `GET /api/report?id=…` loads it.
-- `public/` — landing page, guide, scanner bot page, shared report page (`/r/`), styles.
+- `api/checkout.js` — `GET /api/checkout?plan=fix-pack|pro-audit|agency-pack` creates a
+  pending order and redirects to the RevenueCat Billing Web Purchase Link (sandbox link in
+  test mode, production link only when `PAYMENTS_MODE=live`). In test mode the sandbox link
+  requires `&key=<CHECKOUT_TEST_KEY>`; other visitors fall back to the request form.
+- `api/order.js` — `GET /api/order?ref=…` returns safe order status; `POST` attaches the
+  buyer's email/site/note and never changes payment state.
+- `api/revenuecat/webhook.js` — `POST /api/revenuecat/webhook` verifies HMAC signature and/or
+  Authorization header, records events once in `payment_events`, and conditionally moves an
+  order pending → paid (or paid → refunded).
+- `public/` — landing page, guide, scanner bot page, shared report page (`/r/`), terms
+  (`/terms/`), order confirmation + intake (`/thanks/`), styles.
 
 ### Database (Supabase, free plan, project `crawlpass`)
 
-Tables `leads`, `scans` (anonymous counter), `reports` (public share links). RLS is enabled
-on all three. The anon key can only insert into `leads`/`scans` and insert/select `reports`.
-Staff read `leads` with the service role in the Supabase dashboard.
+Tables `leads`, `scans` (anonymous counter), `reports` (public share links), `orders`
+(pending/paid/refunded/… + fulfillment columns), `payment_events` (webhook idempotency
+ledger). RLS is enabled on all five. The anon key can only insert into `leads`/`scans` and
+insert/select `reports`; `orders` and `payment_events` are reachable only with the service
+role. Staff read `leads` and `orders` with the service role in the Supabase dashboard.
 
 ### Environment variables (Vercel project settings)
 
@@ -47,14 +61,25 @@ Staff read `leads` with the service role in the Supabase dashboard.
 | --- | --- |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Public anon key; restricted by RLS |
+| `SUPABASE_SERVICE_KEY` | Server-only service role key for orders and the webhook |
+| `REPORT_ATTEST_KEY` | Optional HMAC key; when set, scans are attested and `POST /api/report` requires a valid attestation |
+| `PAYMENTS_MODE` | `test` (default) uses the sandbox link; `live` uses `REVENUECAT_PURCHASE_LINK` |
+| `REVENUECAT_SANDBOX_LINK` | Sandbox web purchase link base URL |
+| `REVENUECAT_PURCHASE_LINK` | Production web purchase link base URL (used only when `PAYMENTS_MODE=live`) |
+| `CHECKOUT_TEST_KEY` | Private key required by `/api/checkout` while `PAYMENTS_MODE=test` |
+| `REVENUECAT_WEBHOOK_SIGNING_SECRET` | HMAC signing secret for `X-RevenueCat-Webhook-Signature` (one of this or the auth secret is required) |
+| `REVENUECAT_WEBHOOK_AUTH` | Optional shared `Authorization` header value sent by RevenueCat |
+| `REVENUECAT_ALLOWED_ENVIRONMENT` | Environments allowed to change orders; default `SANDBOX` |
 
-Without these variables the scanner still works; lead and share endpoints return HTTP 503.
+Without the Supabase variables the scanner still works; lead, share, order, and checkout
+endpoints return HTTP 503.
 
 ## Local development
 
 ```bash
 npm test                 # unit tests (node:test, no dependencies)
 npm run dev              # http://127.0.0.1:4173  (static + /api/*)
+npm run fixpack -- animalz.co --out /tmp/fixpack   # generate a Fix Pack draft (HTML + Markdown)
 npm run prospect -- sites.txt out.json   # scan a list of domains and export results
 node scripts/build-index.mjs results.json public/ai-search-index/index.html  # rebuild the public data report
 ```
@@ -82,7 +107,10 @@ opted-out sites, 429 for rate limits, and 504 for timeouts.
 - Agency 5-Pack — $299 one-time.
 - Monitor — $19/mo, planned once billing exists.
 
-Requests are stored and answered manually with an invoice link. Nothing is charged on the site.
+Requests can also be started through `/api/checkout` (RevenueCat Billing hosted checkout, one-time
+Consumable products) with a manual invoice fallback. Monitoring is waitlist-only; no recurring
+billing is configured. Real (live) payments are not enabled until a Stripe account is connected
+to RevenueCat; see `venture/REVENUECAT_SETUP.md` in the workspace for the full setup status.
 
 ## License
 

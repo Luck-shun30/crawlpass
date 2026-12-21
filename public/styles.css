@@ -1364,3 +1364,27 @@ dialog.lead-dialog::backdrop { background: rgba(20, 17, 13, 0.58); }
   }
   .scan-status .bar::after { animation: none; width: 100%; }
 }
+
+/* ---------- Checkout fallback ---------- */
+
+.price-alt {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.price-alt:hover { color: var(--accent); }
+
+.checkout-note {
+  margin: 22px 0 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-wash);
+  font-size: 16px;
+}

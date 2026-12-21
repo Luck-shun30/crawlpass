@@ -94,7 +94,8 @@ function ctaHTML(report, shared) {
       <p>The Fix Pack includes a human-reviewed report, production-ready llms.txt, a split robots.txt policy, schema, metadata fixes, and a 30-day action list. Delivered in 2 business days for $79.</p>
     </div>
     <div class="cta-act">
-      <button class="btn btn-primary" type="button" data-open-lead="fix-pack">Request the Fix Pack — $79</button>
+      <a class="btn btn-primary" href="/api/checkout?plan=fix-pack">Buy the Fix Pack — $79</a>
+      <button class="btn btn-small" type="button" data-open-lead="fix-pack">Or request an invoice</button>
       <button class="btn btn-small" type="button" data-open-lead="pro-audit">See the $199 Pro Audit</button>
     </div>`;
 }

@@ -2,6 +2,7 @@
 // POST { report } -> { id }   |   GET ?id=... -> { id, createdAt, report }
 import { randomBytes } from 'node:crypto';
 import { insertRow, selectRows, supabaseConfigured } from '../lib/supabase.js';
+import { verifyReport, stripAttestation } from '../lib/attest.js';
 
 const MAX_PAYLOAD = 90_000;
 
@@ -67,7 +68,19 @@ export default async function handler(req, res) {
     if (!parsedUrl || !scoreOk || !shapeOk) {
       return send(res, 400, { error: { code: 'INVALID_REPORT', message: 'Send a scan report from this site.' } });
     }
-    const payload = JSON.stringify(report);
+    // Attestation: when REPORT_ATTEST_KEY is configured, only reports signed by
+    // /api/scan can be shared. The signature covers the report minus _attestation.
+    const attestKey = process.env.REPORT_ATTEST_KEY;
+    const att = report._attestation;
+    if (attestKey) {
+      const sig = att && typeof att === 'object' && !Array.isArray(att) ? att.sig : null;
+      const algOk = !att || typeof att !== 'object' || Array.isArray(att) || att.alg === undefined || att.alg === 'HMAC-SHA256';
+      if (!sig || typeof sig !== 'string' || !algOk || !verifyReport(report, sig, attestKey)) {
+        return send(res, 400, { error: { code: 'INVALID_REPORT', message: 'Send a scan report from this site.' } });
+      }
+    }
+    const cleanReport = stripAttestation(report);
+    const payload = JSON.stringify(cleanReport);
     if (payload.length > MAX_PAYLOAD) {
       return send(res, 413, { error: { code: 'TOO_LARGE', message: 'Report is too large to share.' } });
     }
@@ -80,7 +93,7 @@ export default async function handler(req, res) {
         host,
         score: Math.round(report.score),
         grade: report.grade.slice(0, 2),
-        payload: report,
+        payload: cleanReport,
       });
       return send(res, 200, { id });
     } catch (err) {
