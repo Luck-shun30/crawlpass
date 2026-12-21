@@ -48,6 +48,26 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
     const api = routes[url.pathname];
+    if (api && typeof api.fetch === 'function') {
+      // Web-standard handler (e.g. RevenueCat webhook): pass a Request with the raw body.
+      const hasBody = !['GET', 'HEAD'].includes(req.method || 'GET');
+      const rawBody = hasBody ? await readRawBody(req) : undefined;
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (typeof v === 'string') headers.set(k, v);
+        else if (Array.isArray(v)) headers.set(k, v.join(', '));
+      }
+      const webRequest = new Request(url.toString(), {
+        method: req.method,
+        headers,
+        body: rawBody && rawBody.length ? rawBody : undefined,
+      });
+      const webResponse = await api.fetch(webRequest);
+      res.statusCode = webResponse.status;
+      webResponse.headers.forEach((value, key) => res.setHeader(key, value));
+      res.end(Buffer.from(await webResponse.arrayBuffer()));
+      return;
+    }
     if (api) {
       req.query = Object.fromEntries(url.searchParams.entries());
       if (req.method === 'POST') {

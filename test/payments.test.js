@@ -292,9 +292,20 @@ const seedOrder = (over = {}) => ({
   fulfillment_status: 'not_started', ...over,
 });
 
-function webhookReq(payload, { headers = {}, raw } = {}) {
-  const rawBody = raw !== undefined ? Buffer.from(raw, 'utf8') : Buffer.from(JSON.stringify(payload), 'utf8');
-  return { method: 'POST', headers: { authorization: 'test-webhook-auth', 'content-type': 'application/json', ...headers }, rawBody };
+// Calls the Web-standard webhook handler with a real Request (raw body bytes preserved).
+async function callWebhook(payload, { headers = {}, raw, method = 'POST' } = {}) {
+  const h = new Headers({ authorization: 'test-webhook-auth', 'content-type': 'application/json' });
+  for (const [k, v] of Object.entries(headers)) {
+    if (v === undefined) h.delete(k);
+    else h.set(k, v);
+  }
+  const init = { method, headers: h };
+  if (method !== 'GET' && method !== 'HEAD') init.body = raw !== undefined ? raw : JSON.stringify(payload);
+  const res = await webhookHandler.fetch(new Request('https://crawlpass-eta.vercel.app/api/revenuecat/webhook', init));
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { /* not json */ }
+  return { status: res.status, body, text, headers: res.headers };
 }
 
 // ---------- Checkout handler ----------
@@ -387,9 +398,8 @@ test('webhook: 503 when no verifier (auth or signing secret) is configured', asy
   applyEnv({ REVENUECAT_WEBHOOK_AUTH: undefined, REVENUECAT_WEBHOOK_SIGNING_SECRET: undefined });
   const fake = makeSupabaseFake();
   try {
-    const res = mockRes();
-    await webhookHandler(webhookReq(paidEvent()), res);
-    assert.equal(res.statusCode, 503);
+    const r = await callWebhook(paidEvent());
+    assert.equal(r.status, 503);
   } finally { fake.restore(); }
 });
 
@@ -403,16 +413,28 @@ test('webhook: HMAC-only config accepts a valid signature without an Authorizati
     const sigHeaders = { authorization: undefined, 'x-revenuecat-webhook-signature': `t=${t},v1=${computeSignature('sign-secret', t, raw)}` };
 
     // Unsigned request is rejected when HMAC signing is the configured verifier.
-    const unsigned = mockRes();
-    await webhookHandler(webhookReq(payload, { headers: { authorization: undefined }, raw }), unsigned);
-    assert.equal(unsigned.statusCode, 401);
+    const unsigned = await callWebhook(payload, { headers: { authorization: undefined }, raw });
+    assert.equal(unsigned.status, 401);
     assert.equal(fake.db.payment_events.length, 0);
     assert.equal(fake.db.orders[0].status, 'pending');
 
-    const res = mockRes();
-    await webhookHandler(webhookReq(payload, { headers: sigHeaders, raw }), res);
-    assert.equal(res.statusCode, 200);
-    assert.equal(jsonBody(res).outcome, 'paid');
+    const r = await callWebhook(payload, { headers: sigHeaders, raw });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.outcome, 'paid');
+    assert.equal(fake.db.orders[0].status, 'paid');
+  } finally { fake.restore(); }
+});
+
+test('webhook: valid HMAC over a pretty-printed raw body is accepted without re-serialization', async () => {
+  applyEnv({ REVENUECAT_WEBHOOK_AUTH: undefined, REVENUECAT_WEBHOOK_SIGNING_SECRET: 'sign-secret' });
+  const fake = makeSupabaseFake({ orders: [seedOrder()] });
+  try {
+    const raw = `{\n  "api_version": "1.0",\n  "event": ${JSON.stringify(paidEvent(), null, 2).replace(/\n/g, '\n  ')}\n}\n`;
+    const t = String(Math.floor(Date.now() / 1000));
+    const sig = computeSignature('sign-secret', t, raw);
+    const r = await callWebhook(null, { headers: { authorization: undefined, 'x-revenuecat-webhook-signature': `t=${t},v1=${sig}` }, raw });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.outcome, 'paid');
     assert.equal(fake.db.orders[0].status, 'paid');
   } finally { fake.restore(); }
 });
@@ -421,9 +443,8 @@ test('webhook: wrong authorization is 401 and writes nothing', async () => {
   applyEnv();
   const fake = makeSupabaseFake({ orders: [seedOrder()] });
   try {
-    const res = mockRes();
-    await webhookHandler(webhookReq(paidEvent(), { headers: { authorization: 'wrong-value' } }), res);
-    assert.equal(res.statusCode, 401);
+    const r = await callWebhook(paidEvent(), { headers: { authorization: 'wrong-value' } });
+    assert.equal(r.status, 401);
     assert.equal(fake.db.payment_events.length, 0);
     assert.equal(fake.db.orders[0].status, 'pending');
   } finally { fake.restore(); }
@@ -434,15 +455,13 @@ test('webhook: invalid or stale HMAC signature is 401', async () => {
   const fake = makeSupabaseFake({ orders: [seedOrder()] });
   try {
     const payload = paidEvent();
-    const res = mockRes();
-    await webhookHandler(webhookReq(payload, { headers: { 'x-revenuecat-webhook-signature': 't=123,v1=' + 'a'.repeat(64) } }), res);
-    assert.equal(res.statusCode, 401);
+    const res = await callWebhook(payload, { headers: { 'x-revenuecat-webhook-signature': 't=123,v1=' + 'a'.repeat(64) } });
+    assert.equal(res.status, 401);
 
     const t = String(Math.floor(Date.now() / 1000) - 900);
     const raw = JSON.stringify(payload);
-    const stale = mockRes();
-    await webhookHandler(webhookReq(payload, { headers: { 'x-revenuecat-webhook-signature': `t=${t},v1=${computeSignature('sign-secret', t, raw)}` } }), stale);
-    assert.equal(stale.statusCode, 401);
+    const stale = await callWebhook(payload, { headers: { 'x-revenuecat-webhook-signature': `t=${t},v1=${computeSignature('sign-secret', t, raw)}` } });
+    assert.equal(stale.status, 401);
     assert.equal(fake.db.payment_events.length, 0);
     assert.equal(fake.db.orders[0].status, 'pending');
   } finally { fake.restore(); }
@@ -457,11 +476,10 @@ test('webhook: signed NON_RENEWING_PURCHASE marks the order paid and is idempote
     const t = String(Math.floor(Date.now() / 1000));
     const headers = { authorization: 'test-webhook-auth', 'x-revenuecat-webhook-signature': `t=${t},v1=${computeSignature('sign-secret', t, raw)}` };
 
-    const res = mockRes();
-    await webhookHandler(webhookReq(payload, { headers, raw }), res);
-    assert.equal(res.statusCode, 200);
-    assert.equal(jsonBody(res).duplicate, false);
-    assert.equal(jsonBody(res).outcome, 'paid');
+    const res = await callWebhook(payload, { headers, raw });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.duplicate, false);
+    assert.equal(res.body.outcome, 'paid');
 
     const order = fake.db.orders[0];
     assert.equal(order.status, 'paid');
@@ -475,11 +493,10 @@ test('webhook: signed NON_RENEWING_PURCHASE marks the order paid and is idempote
     assert.ok(fake.db.payment_events[0].processed_at);
 
     // Replay the exact same event: no second write, 200 duplicate.
-    const replay = mockRes();
-    await webhookHandler(webhookReq(payload, { headers, raw }), replay);
-    assert.equal(replay.statusCode, 200);
-    assert.equal(jsonBody(replay).duplicate, true);
-    assert.equal(jsonBody(replay).outcome, 'paid');
+    const replay = await callWebhook(payload, { headers, raw });
+    assert.equal(replay.status, 200);
+    assert.equal(replay.body.duplicate, true);
+    assert.equal(replay.body.outcome, 'paid');
     assert.equal(fake.db.payment_events.length, 1);
     assert.equal(fake.db.orders.filter((o) => o.status === 'paid').length, 1);
   } finally { fake.restore(); }
@@ -489,10 +506,9 @@ test('webhook: unknown order returns 200 with outcome unknown_order and leaves o
   applyEnv();
   const fake = makeSupabaseFake({ orders: [seedOrder({ rc_app_user_id: 'cp_other' })] });
   try {
-    const res = mockRes();
-    await webhookHandler(webhookReq({ api_version: '1.0', event: paidEvent() }), res);
-    assert.equal(res.statusCode, 200);
-    assert.equal(jsonBody(res).outcome, 'unknown_order');
+    const res = await callWebhook({ api_version: '1.0', event: paidEvent() });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.outcome, 'unknown_order');
     assert.equal(fake.db.orders[0].status, 'pending');
     assert.equal(fake.db.payment_events[0].outcome, 'unknown_order');
   } finally { fake.restore(); }
@@ -502,10 +518,9 @@ test('webhook: production event is ignored while only SANDBOX is allowed', async
   applyEnv({ REVENUECAT_ALLOWED_ENVIRONMENT: 'SANDBOX' });
   const fake = makeSupabaseFake({ orders: [seedOrder()] });
   try {
-    const res = mockRes();
-    await webhookHandler(webhookReq({ api_version: '1.0', event: paidEvent({ environment: 'PRODUCTION' }) }), res);
-    assert.equal(res.statusCode, 200);
-    assert.equal(jsonBody(res).outcome, 'ignored_environment');
+    const res = await callWebhook({ api_version: '1.0', event: paidEvent({ environment: 'PRODUCTION' }) });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.outcome, 'ignored_environment');
     assert.equal(fake.db.orders[0].status, 'pending');
   } finally { fake.restore(); }
 });
@@ -514,10 +529,9 @@ test('webhook: REFUND moves a paid order to refunded', async () => {
   applyEnv();
   const fake = makeSupabaseFake({ orders: [seedOrder({ status: 'paid', rc_transaction_id: 'tx-1', rc_environment: 'SANDBOX' })] });
   try {
-    const res = mockRes();
-    await webhookHandler(webhookReq({ api_version: '1.0', event: paidEvent({ id: 'evt-r', type: 'REFUND' }) }), res);
-    assert.equal(res.statusCode, 200);
-    assert.equal(jsonBody(res).outcome, 'refunded');
+    const res = await callWebhook({ api_version: '1.0', event: paidEvent({ id: 'evt-r', type: 'REFUND' }) });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.outcome, 'refunded');
     assert.equal(fake.db.orders[0].status, 'refunded');
     assert.ok(fake.db.orders[0].refunded_at);
   } finally { fake.restore(); }
@@ -527,12 +541,13 @@ test('webhook: malformed JSON or missing event is 400', async () => {
   applyEnv();
   const fake = makeSupabaseFake();
   try {
-    const res = mockRes();
-    await webhookHandler(webhookReq(null, { raw: '{not json' }), res);
-    assert.equal(res.statusCode, 400);
-    const res2 = mockRes();
-    await webhookHandler(webhookReq({ api_version: '1.0' }), res2);
-    assert.equal(res2.statusCode, 400);
+    const res = await callWebhook(null, { raw: '{not json' });
+    assert.equal(res.status, 400);
+    const res2 = await callWebhook({ api_version: '1.0' });
+    assert.equal(res2.status, 400);
+    const getRes = await callWebhook(null, { method: 'GET' });
+    assert.equal(getRes.status, 405);
+    assert.equal(getRes.headers.get('allow'), 'POST');
   } finally { fake.restore(); }
 });
 
@@ -557,9 +572,8 @@ test('order GET: returns safe status only; paid flag follows the order row', asy
     assert.equal(JSON.stringify(body).includes('secret note'), false);
 
     // Webhook marks it paid in the same fake DB -> GET now reports paid + test env.
-    const hook = mockRes();
-    await webhookHandler(webhookReq({ api_version: '1.0', event: paidEvent() }), hook);
-    assert.equal(hook.statusCode, 200);
+    const hook = await callWebhook({ api_version: '1.0', event: paidEvent() });
+    assert.equal(hook.status, 200);
     const res2 = mockRes();
     await orderHandler({ method: 'GET', headers: {}, query: { ref: 'abcdef1234' } }, res2);
     const body2 = jsonBody(res2);

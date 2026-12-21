@@ -1,6 +1,10 @@
 // api/revenuecat/webhook.js — POST /api/revenuecat/webhook
-// RevenueCat webhook: verify auth + optional HMAC, record the event once (event.id),
+// RevenueCat webhook: verify signature/auth, record the event once (event.id),
 // then update the matching order only when payment checks pass. HTTP 200 = handled.
+//
+// Web-standard handler: Vercel's Node handler parses req.body (a getter that consumes
+// the stream and re-serializes JSON), which breaks HMAC verification. request.arrayBuffer()
+// gives the exact bytes RevenueCat signed.
 import { insertService, patchService, selectService, supabaseServiceConfigured } from '../../lib/supabase.js';
 import {
   PAID_STATUSES,
@@ -11,37 +15,16 @@ import {
   verifyWebhookAuth,
 } from '../../lib/payments.js';
 
-// Vercel: keep the body raw so the HMAC can be checked over the exact bytes.
-export const config = { api: { bodyParser: false }, maxDuration: 15 };
-
 const MAX_BODY = 256_000;
 
-function send(res, status, body) {
-  res.statusCode = status;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify(body));
-}
-
-function readRawBody(req) {
-  if (Buffer.isBuffer(req.rawBody)) return Promise.resolve(req.rawBody);
-  if (typeof req.rawBody === 'string') return Promise.resolve(Buffer.from(req.rawBody, 'utf8'));
-  if (Buffer.isBuffer(req.body)) return Promise.resolve(req.body);
-  if (typeof req.body === 'string') return Promise.resolve(Buffer.from(req.body, 'utf8'));
-  if (req.body && typeof req.body === 'object') return Promise.resolve(Buffer.from(JSON.stringify(req.body), 'utf8'));
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let total = 0;
-    req.on('data', (chunk) => {
-      const c = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      total += c.length;
-      if (total > MAX_BODY) {
-        reject(Object.assign(new Error('Body too large'), { code: 'TOO_LARGE' }));
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
+function json(status, body, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
   });
 }
 
@@ -50,40 +33,44 @@ function short(value, max = 200) {
   return String(value).slice(0, max);
 }
 
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return send(res, 405, { error: { code: 'METHOD_NOT_ALLOWED', message: 'Use POST.' } });
+async function handleWebhook(request) {
+  if (request.method !== 'POST') {
+    return json(405, { error: { code: 'METHOD_NOT_ALLOWED', message: 'Use POST.' } }, { Allow: 'POST' });
   }
 
   const authSecret = process.env.REVENUECAT_WEBHOOK_AUTH || '';
   const signingSecret = process.env.REVENUECAT_WEBHOOK_SIGNING_SECRET || '';
   // At least one verifier must be configured: static Authorization header and/or HMAC signing.
   if ((!authSecret && !signingSecret) || !supabaseServiceConfigured()) {
-    return send(res, 503, { error: { code: 'NOT_CONFIGURED', message: 'Webhook is not configured.' } });
+    return json(503, { error: { code: 'NOT_CONFIGURED', message: 'Webhook is not configured.' } });
   }
 
   if (authSecret) {
-    const authHeader = req.headers?.authorization ?? req.headers?.Authorization;
+    const authHeader = request.headers.get('authorization');
     if (!verifyWebhookAuth(authHeader, authSecret)) {
-      return send(res, 401, { error: { code: 'UNAUTHORIZED', message: 'Invalid authorization.' } });
+      return json(401, { error: { code: 'UNAUTHORIZED', message: 'Invalid authorization.' } });
     }
+  }
+
+  const declaredLength = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY) {
+    return json(413, { error: { code: 'TOO_LARGE', message: 'Body too large.' } });
   }
 
   let raw;
   try {
-    raw = await readRawBody(req);
-  } catch (err) {
-    if (err?.code === 'TOO_LARGE') {
-      return send(res, 413, { error: { code: 'TOO_LARGE', message: 'Body too large.' } });
-    }
-    return send(res, 400, { error: { code: 'BAD_BODY', message: 'Could not read the request body.' } });
+    raw = Buffer.from(await request.arrayBuffer());
+  } catch {
+    return json(400, { error: { code: 'BAD_BODY', message: 'Could not read the request body.' } });
+  }
+  if (raw.length > MAX_BODY) {
+    return json(413, { error: { code: 'TOO_LARGE', message: 'Body too large.' } });
   }
 
   if (signingSecret) {
-    const sigHeader = req.headers?.['x-revenuecat-webhook-signature'] ?? req.headers?.['X-RevenueCat-Webhook-Signature'];
+    const sigHeader = request.headers.get('x-revenuecat-webhook-signature');
     if (!verifySignature({ secret: signingSecret, header: sigHeader, rawBody: raw })) {
-      return send(res, 401, { error: { code: 'INVALID_SIGNATURE', message: 'Invalid signature.' } });
+      return json(401, { error: { code: 'INVALID_SIGNATURE', message: 'Invalid signature.' } });
     }
   }
 
@@ -91,11 +78,11 @@ export default async function handler(req, res) {
   try {
     payload = JSON.parse(raw.toString('utf8'));
   } catch {
-    return send(res, 400, { error: { code: 'BAD_JSON', message: 'Invalid JSON body.' } });
+    return json(400, { error: { code: 'BAD_JSON', message: 'Invalid JSON body.' } });
   }
   const event = payload && typeof payload === 'object' ? payload.event : null;
   if (!event || typeof event !== 'object' || Array.isArray(event) || typeof event.type !== 'string' || !event.type) {
-    return send(res, 400, { error: { code: 'INVALID_EVENT', message: 'Missing event.' } });
+    return json(400, { error: { code: 'INVALID_EVENT', message: 'Missing event.' } });
   }
 
   const allowedEnvironments = normalizeAllowedEnvironments(process.env.REVENUECAT_ALLOWED_ENVIRONMENT || 'SANDBOX');
@@ -126,16 +113,16 @@ export default async function handler(req, res) {
         `id=eq.${encodeURIComponent(eventId)}&select=id,processed_at,outcome,order_ref&limit=1`,
       );
       if (existing.length && existing[0].processed_at) {
-        return send(res, 200, { ok: true, duplicate: true, outcome: existing[0].outcome || null });
+        return json(200, { ok: true, duplicate: true, outcome: existing[0].outcome || null });
       }
       // No processed_at: an earlier attempt failed mid-way. Continue and finish it.
     }
   } catch (err) {
     console.error('payment_events insert failed', err?.message || err);
-    return send(res, 500, { error: { code: 'STORE_FAILED', message: 'Could not record the event.' } });
+    return json(500, { error: { code: 'STORE_FAILED', message: 'Could not record the event.' } });
   }
 
-  // 2. Find the order by our app_user_id (fallbacks to original_app_user_id / aliases-free lookup).
+  // 2. Find the order by our app_user_id (fallbacks to original_app_user_id).
   let order = null;
   try {
     const candidates = [...new Set(
@@ -150,7 +137,7 @@ export default async function handler(req, res) {
     }
   } catch (err) {
     console.error('order lookup failed', err?.message || err);
-    return send(res, 500, { error: { code: 'STORE_FAILED', message: 'Could not look up the order.' } });
+    return json(500, { error: { code: 'STORE_FAILED', message: 'Could not look up the order.' } });
   }
 
   // 3. Decide + apply (idempotent, conditional updates).
@@ -214,8 +201,11 @@ export default async function handler(req, res) {
     );
   } catch (err) {
     console.error('webhook processing failed', err?.message || err);
-    return send(res, 500, { error: { code: 'PROCESSING_FAILED', message: 'Could not process the event.' } });
+    return json(500, { error: { code: 'PROCESSING_FAILED', message: 'Could not process the event.' } });
   }
 
-  return send(res, 200, { ok: true, outcome, duplicate: false });
+  return json(200, { ok: true, outcome, duplicate: false });
 }
+
+// Vercel Web-Standard export: the runtime calls fetch(request) and reads the raw body itself.
+export default { fetch: handleWebhook };
