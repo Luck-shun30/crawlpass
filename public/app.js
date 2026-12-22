@@ -9,7 +9,7 @@ const VALID_PLANS = ['fix-pack', 'pro-audit', 'agency-pack', 'monitor'];
 const PLAN_COPY = {
   'fix-pack': {
     title: 'Request the Fix Pack',
-    intro: 'Done for you in 2 business days for $79. Tell us where to reply — we answer within one business day with next steps and an invoice link. No payment is taken on this site.',
+    intro: 'Done for you in 2 business days for $79. Tell us where to reply — we answer within one business day with next steps. No payment is taken on this site.',
   },
   'pro-audit': {
     title: 'Request the Pro Audit',
@@ -241,7 +241,7 @@ function boot() {
     // Explain it in the pricing section and fall back to the request form.
     const note = $('#checkoutNote');
     if (note) {
-      note.textContent = 'Online checkout is opening shortly. Send a request and we will reply within one business day with a secure payment link. Nothing has been charged.';
+      note.textContent = 'Online checkout is opening shortly. Send a request and we will reply within one business day with next steps. Nothing has been charged.';
       note.hidden = false;
     }
     if (plan && VALID_PLANS.includes(plan)) openLead(plan, siteClean || undefined);

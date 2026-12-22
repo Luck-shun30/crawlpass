@@ -72,7 +72,7 @@ export default async function handler(req, res) {
     const testKey = String((Array.isArray(req.query?.key) ? req.query.key[0] : req.query?.key) || '');
     const expected = process.env.CHECKOUT_TEST_KEY || '';
     if (!expected || !safeEqual(testKey, expected)) {
-      return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will send a payment link.', plan);
+      return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will reply with next steps.', plan);
     }
   }
   // Live mode fails closed: never take a real payment unless the webhook is able to confirm it
@@ -83,16 +83,16 @@ export default async function handler(req, res) {
     const verifier = Boolean(process.env.REVENUECAT_WEBHOOK_SIGNING_SECRET || process.env.REVENUECAT_WEBHOOK_AUTH);
     if (!envs.includes('PRODUCTION') || !verifier) {
       console.error(`checkout unavailable: live mode requires PRODUCTION webhook events and a verifier (production allowed: ${envs.includes('PRODUCTION')}, verifier: ${verifier})`);
-      return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will send a payment link.', plan);
+      return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will reply with next steps.', plan);
     }
   }
   const link = String(mode === 'live' ? process.env.REVENUECAT_PURCHASE_LINK || '' : process.env.REVENUECAT_SANDBOX_LINK || '').trim();
   if (!/^https:\/\/[^\s]+$/i.test(link)) {
-    return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will send a payment link.', plan);
+    return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will reply with next steps.', plan);
   }
   if (!supabaseServiceConfigured()) {
     console.error('checkout unavailable: Supabase service role is not configured');
-    return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will send a payment link.', plan);
+    return unavailable(503, 'CHECKOUT_NOT_AVAILABLE', 'Checkout is not open yet. Request the service and we will reply with next steps.', plan);
   }
 
   const ref = generateOrderRef();
