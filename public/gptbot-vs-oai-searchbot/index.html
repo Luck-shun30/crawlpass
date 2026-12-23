@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPTBot vs OAI-SearchBot vs ChatGPT-User — CrawlPass</title>
+  <meta name="description" content="GPTBot trains models, OAI-SearchBot powers ChatGPT search, ChatGPT-User fetches pages on request. What each one does, and which robots.txt rule to use.">
+  <link rel="canonical" href="https://crawlpass-eta.vercel.app/gptbot-vs-oai-searchbot/">
+  <meta name="theme-color" content="#f3efe5">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CrawlPass">
+  <meta property="og:title" content="GPTBot vs OAI-SearchBot vs ChatGPT-User">
+  <meta property="og:description" content="Three OpenAI crawlers, three jobs. Blocking GPTBot does not block ChatGPT search.">
+  <meta property="og:url" content="https://crawlpass-eta.vercel.app/gptbot-vs-oai-searchbot/">
+  <meta property="og:image" content="https://crawlpass-eta.vercel.app/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GPTBot vs OAI-SearchBot vs ChatGPT-User">
+  <meta name="twitter:description" content="Three OpenAI crawlers, three jobs. Blocking GPTBot does not block ChatGPT search.">
+  <meta name="twitter:image" content="https://crawlpass-eta.vercel.app/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://crawlpass-eta.vercel.app/#organization",
+        "name": "CrawlPass",
+        "url": "https://crawlpass-eta.vercel.app/"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://crawlpass-eta.vercel.app/#website",
+        "name": "CrawlPass",
+        "url": "https://crawlpass-eta.vercel.app/",
+        "publisher": { "@id": "https://crawlpass-eta.vercel.app/#organization" }
+      },
+      {
+        "@type": "Article",
+        "headline": "GPTBot vs OAI-SearchBot vs ChatGPT-User",
+        "description": "GPTBot trains models, OAI-SearchBot powers ChatGPT search, ChatGPT-User fetches pages on request. What each one does, and which robots.txt rule to use.",
+        "datePublished": "2026-12-23",
+        "dateModified": "2026-12-23",
+        "inLanguage": "en",
+        "author": { "@id": "https://crawlpass-eta.vercel.app/#organization" },
+        "publisher": { "@id": "https://crawlpass-eta.vercel.app/#organization" },
+        "mainEntityOfPage": "https://crawlpass-eta.vercel.app/gptbot-vs-oai-searchbot/",
+        "image": "https://crawlpass-eta.vercel.app/og.png"
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://crawlpass-eta.vercel.app/gptbot-vs-oai-searchbot/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does blocking GPTBot remove my site from ChatGPT?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. GPTBot collects training data. ChatGPT search answers come through OAI-SearchBot, and a page fetch on user request comes from ChatGPT-User. To leave ChatGPT search answers, OAI-SearchBot is the crawler to disallow."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between OAI-SearchBot and ChatGPT-User?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "OAI-SearchBot builds the index for ChatGPT search answers. ChatGPT-User is a live fetch: it runs when a person asks ChatGPT to open a specific page. Blocking one does not block the other."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "If I allow OAI-SearchBot in robots.txt, is my site visible in ChatGPT?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not always. robots.txt is only the first gate. A CDN, WAF, or bot-management rule can still return 403, 429, or a challenge page to the crawler. Test your edge with the crawler's real user agent, not only your robots.txt file."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does disallowing GPTBot affect Google or Claude?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. robots.txt groups are read by crawler name. A GPTBot group has no effect on Googlebot, Bingbot, Claude-SearchBot, or PerplexityBot. Each operator's crawlers have their own names and their own groups."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="CrawlPass home">Crawl<em>Pass</em></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/#what" class="nav-hide">What we check</a>
+      <a href="/#pricing" class="nav-hide">Pricing</a>
+      <a href="/">Run a free scan</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="guide-head grid">
+      <div class="c1-9">
+        <p class="label">Explainer · Updated December 23, 2026 · 6 min read</p>
+        <h1>GPTBot vs <em>OAI-SearchBot</em> vs ChatGPT-User.</h1>
+        <p class="guide-lead">Three OpenAI crawlers, three different jobs. Blocking the first one does not remove your site from ChatGPT answers. Here is what each bot does and which rule controls it.</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:32px">
+      <div class="grid">
+        <aside class="c1-3" aria-label="Contents">
+          <nav class="guide-aside">
+            <p class="label">Contents</p>
+            <ol>
+              <li><a href="#short-answer">01 · The short answer</a></li>
+              <li><a href="#three-bots">02 · The three bots</a></li>
+              <li><a href="#other-vendors">03 · Claude, Perplexity, Google</a></li>
+              <li><a href="#robots-rules">04 · How robots.txt decides</a></li>
+              <li><a href="#edge">05 · When robots.txt says yes</a></li>
+              <li><a href="#split-policy">06 · A split policy</a></li>
+              <li><a href="#check">07 · Check your own site</a></li>
+              <li><a href="#faq">08 · FAQ</a></li>
+            </ol>
+          </nav>
+        </aside>
+
+        <article class="c4-12 prose">
+          <h2 id="short-answer">01 — The short answer</h2>
+          <p>OpenAI runs three crawlers that matter to a website owner, and they do not share a job:</p>
+          <ul>
+            <li><code>GPTBot</code> collects <strong>model training data</strong>.</li>
+            <li><code>OAI-SearchBot</code> builds the index for <strong>ChatGPT search answers</strong>.</li>
+            <li><code>ChatGPT-User</code> fetches a page <strong>when a user asks ChatGPT to open it</strong>.</li>
+          </ul>
+          <p>So the common move — <code>Disallow: /</code> for <code>GPTBot</code> to keep content out of training — leaves ChatGPT search answers alone. If that is what you want, keep it. If you wanted your site out of ChatGPT answers too, you blocked the wrong name.</p>
+          <blockquote>Blocking training is a choice. Blocking search by accident is a visibility wound. The two decisions live in different robots.txt groups.</blockquote>
+
+          <h2 id="three-bots">02 — The three bots, side by side</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Crawler</th><th>Job</th><th>When it runs</th><th>If you block it</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>GPTBot</code></td><td>Training data</td><td>Bulk collection for model training</td><td>You opt out of training. ChatGPT search is unaffected.</td></tr>
+                <tr><td><code>OAI-SearchBot</code></td><td>Search index</td><td>Builds the index for ChatGPT search answers</td><td>OpenAI says your site will not be shown in ChatGPT search answers.</td></tr>
+                <tr><td><code>ChatGPT-User</code></td><td>Live fetch</td><td>When a person asks ChatGPT to open a page</td><td>ChatGPT cannot read the page on request.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The practical question is not "should I block AI?" It is a pair of separate questions: do you want your pages in ChatGPT answers, and do you want your pages in training data? Answer each one on purpose, then write one robots.txt group per answer.</p>
+
+          <h2 id="other-vendors">03 — Claude, Perplexity, Google, Microsoft</h2>
+          <p>The same split exists at every vendor. Search crawlers and training crawlers have different names, so a rule for one does nothing to the other.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Crawler</th><th>Operator</th><th>What it does</th><th>If you block it</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>Claude-SearchBot</code></td><td>Anthropic</td><td>Claude's web search</td><td>Claude search cannot index the page</td></tr>
+                <tr><td><code>ClaudeBot</code></td><td>Anthropic</td><td>Model training data</td><td>Training opt-out. Search is unaffected.</td></tr>
+                <tr><td><code>PerplexityBot</code></td><td>Perplexity</td><td>Perplexity's search index</td><td>Perplexity cannot cite the page</td></tr>
+                <tr><td><code>Googlebot</code></td><td>Google</td><td>Google Search, which feeds AI Overviews</td><td>You leave Google Search entirely</td></tr>
+                <tr><td><code>Google-Extended</code></td><td>Google</td><td>Control token for Gemini training</td><td>Training opt-out. Google Search is unaffected.</td></tr>
+                <tr><td><code>Bingbot</code></td><td>Microsoft</td><td>Bing index, used by Copilot</td><td>Copilot loses the page</td></tr>
+                <tr><td><code>CCBot</code></td><td>Common Crawl</td><td>Open dataset used by many models</td><td>Your pages leave the Common Crawl dataset</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>For the longer version of this map, including the four other search crawlers CrawlPass checks, read <a href="/guide/#crawler-access">the 2026 guide to AI search readiness</a>.</p>
+
+          <h2 id="robots-rules">04 — How robots.txt decides which rule wins</h2>
+          <p>Two rules from the robots.txt specification answer most confusion:</p>
+          <ol>
+            <li><strong>A group that names a crawler overrides the <code>User-agent: *</code> group completely.</strong> If your file has a <code>GPTBot</code> group and a <code>*</code> group, <code>GPTBot</code> obeys only its own group. <code>OAI-SearchBot</code> falls back to <code>*</code>.</li>
+            <li><strong>The longest matching path wins; on a tie, <code>Allow</code> wins.</strong> <code>Allow: /docs</code> beats <code>Disallow: /</code> for your docs pages.</li>
+          </ol>
+          <p>This is why <code>Disallow: /</code> inside a <code>GPTBot</code> group has no effect on <code>OAI-SearchBot</code>, and why an old <code>Disallow: /</code> in a <code>*</code> group can silently block every AI search crawler you never named.</p>
+          <pre><code># This blocks training only.
+User-agent: GPTBot
+Disallow: /
+
+# This blocks ChatGPT search answers.
+User-agent: OAI-SearchBot
+Disallow: /</code></pre>
+          <p>Check your live file at <code>https://yourdomain.com/robots.txt</code> before you edit anything. If the file is generated by a CMS or a plugin, edit the source, not the output.</p>
+
+          <h2 id="edge">05 — When robots.txt says yes, but the edge says no</h2>
+          <p>A correct robots.txt is necessary, not sufficient. Bot management sits in front of your origin: a CDN "block AI bots" toggle, Bot Fight Mode, a WAF rule, or a rate limiter. Those return HTTP 403, 429, or an interstitial "Just a moment…" page, and they never consult robots.txt.</p>
+          <p>AI crawlers do not execute JavaScript and do not solve challenges. In <a href="/ai-search-index/">our December 2026 scan of 59 well-known sites</a> (45 reachable), 7 allowed OAI-SearchBot, Claude-SearchBot, or PerplexityBot in robots.txt and were still refused or challenged at the edge. A robots.txt checker alone calls those sites open.</p>
+          <p>To catch it, request your homepage with the crawler's own user-agent string and compare the status and word count with a normal fetch.</p>
+
+          <h2 id="split-policy">06 — A split policy you can paste</h2>
+          <p>This policy allows the six search crawlers CrawlPass tests, opts out of training crawlers, and declares your sitemap. Change the training section to <code>Allow: /</code> if training is fine for you.</p>
+          <pre><code># AI search crawlers: allowed
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Training crawlers: your choice. Disallow to opt out.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+Sitemap: https://yourdomain.com/sitemap.xml</code></pre>
+          <p>A free scan generates this file for your domain from the pages it can find, so the sitemap line and the crawler list match what you actually run.</p>
+
+          <h2 id="check">07 — Check your own site in about ten seconds</h2>
+          <p>Paste your domain into <a href="/">CrawlPass</a>. The free scan runs 30 checks across five areas: crawler access (robots.txt rules for the six search crawlers), a live edge test with the real user agents of <code>OAI-SearchBot</code>, <code>Claude-SearchBot</code>, and <code>PerplexityBot</code>, <code>llms.txt</code> validity, JSON-LD, readable HTML without JavaScript, and discovery. No signup. It shows the exact evidence for each check and generates your <code>llms.txt</code>, a split <code>robots.txt</code> policy, and schema.</p>
+          <p>If you would rather have it done for you, the <a href="/#pricing">Fix Pack</a> is $79 and lands in 2 business days.</p>
+
+          <h2 id="faq">08 — FAQ</h2>
+          <h3>Does blocking GPTBot remove my site from ChatGPT?</h3>
+          <p>No. GPTBot collects training data. ChatGPT search answers come through OAI-SearchBot, and a page fetch on user request comes from ChatGPT-User. To leave ChatGPT search answers, OAI-SearchBot is the crawler to disallow.</p>
+          <h3>What is the difference between OAI-SearchBot and ChatGPT-User?</h3>
+          <p>OAI-SearchBot builds the index for ChatGPT search answers. ChatGPT-User is a live fetch: it runs when a person asks ChatGPT to open a specific page. Blocking one does not block the other.</p>
+          <h3>If I allow OAI-SearchBot in robots.txt, is my site visible in ChatGPT?</h3>
+          <p>Not always. robots.txt is only the first gate. A CDN, WAF, or bot-management rule can still return 403, 429, or a challenge page to the crawler. Test your edge with the crawler's real user agent, not only your robots.txt file.</p>
+          <h3>Does disallowing GPTBot affect Google or Claude?</h3>
+          <p>No. robots.txt groups are read by crawler name. A GPTBot group has no effect on Googlebot, Bingbot, Claude-SearchBot, or PerplexityBot. Each operator's crawlers have their own names and their own groups.</p>
+
+          <div style="border-top:2px solid var(--accent);background:var(--accent-wash);padding:clamp(20px,3vw,32px);margin-top:48px">
+            <p class="label" style="margin-bottom:8px">Next step</p>
+            <p style="font-family:var(--font-display);font-size:clamp(1.7rem,3vw,2.3rem);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px">See who can crawl your site right now.</p>
+            <p style="margin:0 0 18px">The free scan checks your robots.txt rules and tests your edge with the real user agents of three AI search crawlers. No signup. Want the fixes done for you? The Fix Pack is $79.</p>
+            <a class="btn btn-primary" href="/">Run the free scan</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><a class="brand" href="/">Crawl<em>Pass</em></a><p style="margin:8px 0 0">Your pass into AI answers.</p></div>
+    <div class="footer-col"><a href="/#what">What we check</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a><a href="/bot">CrawlPassBot</a><a href="mailto:laks.agents@gmail.com">laks.agents@gmail.com</a></div>
+    <p style="flex-basis:100%;margin:0">© 2026 CrawlPass. Scores describe technical readiness, not a promise of citations.</p>
+  </footer>
+</body>
+</html>

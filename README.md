@@ -6,7 +6,7 @@ crawl, read, and cite their site — with exact evidence, prioritized fixes, and
 ready-to-paste files (`llms.txt`, split `robots.txt` policy, JSON-LD). Revenue comes from
 done-for-you Fix Packs and audits.
 
-Live: https://crawlpass-eta.vercel.app · Data report: https://crawlpass-eta.vercel.app/ai-search-index/ · Guide: https://crawlpass-eta.vercel.app/guide/
+Live: https://crawlpass-eta.vercel.app · Data report: https://crawlpass-eta.vercel.app/ai-search-index/ · Guide: https://crawlpass-eta.vercel.app/guide/ · Explainer: https://crawlpass-eta.vercel.app/gptbot-vs-oai-searchbot/
 
 ## What it checks (30 checks, 100 points)
 

@@ -14,6 +14,7 @@ CrawlPass is a deterministic scanner (no LLM guessing) that checks 30 signals ac
 ## Guides and data
 
 - [The 2026 guide to AI search readiness](https://crawlpass-eta.vercel.app/guide/): Crawlers, robots.txt policy, llms.txt, schema, and a practical checklist
+- [GPTBot vs OAI-SearchBot vs ChatGPT-User](https://crawlpass-eta.vercel.app/gptbot-vs-oai-searchbot/): What each OpenAI crawler does, which robots.txt rule controls it, and a split policy to paste
 - [Crawler access](https://crawlpass-eta.vercel.app/guide/#crawler-access): Search crawlers vs training crawlers, engine by engine
 - [llms.txt in practice](https://crawlpass-eta.vercel.app/guide/#llms-txt): What the file is, what good looks like, and what it cannot do
 - [Structured data that names your entity](https://crawlpass-eta.vercel.app/guide/#structured-data): Organization, WebSite, and content schema
