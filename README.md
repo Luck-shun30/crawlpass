@@ -44,8 +44,9 @@ robots.txt and blocks SSRF targets (private IPs, localhost, IP literals, credent
 - `api/revenuecat/webhook.js` — `POST /api/revenuecat/webhook` verifies HMAC signature and/or
   Authorization header, records events once in `payment_events`, and conditionally moves an
   order pending → paid (or paid → refunded).
-- `public/` — landing page, guide, scanner bot page, shared report page (`/r/`), terms
-  (`/terms/`), order confirmation + intake (`/thanks/`), styles.
+- `public/` — landing page, guide, explainer (`/gptbot-vs-oai-searchbot/`), data report
+  (`/ai-search-index/`), scanner bot page, shared report page (`/r/`), terms (`/terms/`),
+  order confirmation + intake (`/thanks/`), styles.
 
 ### Database (Supabase, free plan, project `crawlpass`)
 
@@ -109,8 +110,10 @@ opted-out sites, 429 for rate limits, and 504 for timeouts.
 
 Requests can also be started through `/api/checkout` (RevenueCat Billing hosted checkout, one-time
 Consumable products) with a manual invoice fallback. Monitoring is waitlist-only; no recurring
-billing is configured. Real (live) payments are not enabled until a Stripe account is connected
-to RevenueCat; see `venture/REVENUECAT_SETUP.md` in the workspace for the full setup status.
+billing is configured. Live card checkout is on in production (`PAYMENTS_MODE=live` with
+`REVENUECAT_ALLOWED_ENVIRONMENT=PRODUCTION` and `REVENUECAT_PURCHASE_LINK`); the hosted
+checkout runs on RevenueCat Billing / Stripe and the site never sees card details. See
+`venture/REVENUECAT_SETUP.md` in the workspace for the full setup status.
 
 ## License
 
