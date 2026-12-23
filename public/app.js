@@ -237,11 +237,11 @@ function boot() {
   const siteClean = site ? site.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
   const checkout = params.get('checkout');
   if (checkout === 'soon' || checkout === 'unavailable') {
-    // Online checkout is not open yet (or the payment provider was unreachable).
+    // Online checkout is unavailable (or the payment provider was unreachable).
     // Explain it in the pricing section and fall back to the request form.
     const note = $('#checkoutNote');
     if (note) {
-      note.textContent = 'Online checkout is opening shortly. Send a request and we will reply within one business day with next steps. Nothing has been charged.';
+      note.textContent = 'Online checkout is not available right now. Send a request and we will reply within one business day with next steps. Nothing has been charged.';
       note.hidden = false;
     }
     if (plan && VALID_PLANS.includes(plan)) openLead(plan, siteClean || undefined);
